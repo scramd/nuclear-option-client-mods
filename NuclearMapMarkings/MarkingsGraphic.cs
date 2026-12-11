@@ -72,13 +72,22 @@ namespace NuclearMapMarkings
             SetVerticesDirty();
         }
 
+        [System.ThreadStatic] static float[] extentScratch;
+        static float MaxExtent(float a, float b, float c)
+        {
+            var scratch = extentScratch ?? (extentScratch = new float[3]);
+            scratch[0] = a; scratch[1] = b; scratch[2] = c;
+            // Retain Mathf.Max(params float[]) ordering and NaN behavior.
+            return Mathf.Max(scratch);
+        }
+
         private void Add(Primitive primitive)
         {
             primitives.Add(primitive);
-            extent = Mathf.Max(extent, Mathf.Abs(primitive.A.x) + primitive.Radius, Mathf.Abs(primitive.A.y) + primitive.Radius);
+            extent = MaxExtent(extent, Mathf.Abs(primitive.A.x) + primitive.Radius, Mathf.Abs(primitive.A.y) + primitive.Radius);
             if (primitive.Kind == Kind.Segment || primitive.Kind == Kind.Band)
             {
-                extent = Mathf.Max(extent, Mathf.Abs(primitive.B.x), Mathf.Abs(primitive.B.y));
+                extent = MaxExtent(extent, Mathf.Abs(primitive.B.x), Mathf.Abs(primitive.B.y));
             }
         }
 
