@@ -4,9 +4,11 @@
 
 A client-side BepInEx 5 mod for Nuclear Option that provides the alternative HUD target selector formerly included in NuclearTacticalTools.
 
-Quick target-select taps add or refresh the highest-priority eligible target near the designator in a bounded selection buffer. The newest target is first; a new addition removes the oldest selections when necessary. Tapping an already selected target moves it to newest without duplicating it. Holding the game's Select input still adds an eligible unselected target on each stock painting invocation, without the tap cap. The default selection radius is 200 HUD-space units; optional cycling retains the game's priority order.
+Quick target-select taps add or refresh the highest-priority eligible target near the designator in a bounded selection buffer. The newest target is first. A new addition removes the oldest selections when necessary. Tapping an already selected target moves it to newest without duplicating it. Holding Select adds an eligible unselected target without the tap cap. Releasing the hold preserves the selection. For example, with a cap of one, tap A and hold over B. Both stay selected after release until you tap another target. The default selection radius is 200 HUD-space units. Optional cycling retains the game's priority order.
 
 The default tap cap is the aircraft's actual laser-designation capacity, read from its native designator rather than an aircraft-name table. In the supplied aircraft data, Brawler has three slots, Chicane four, and VT-7 Vagrant one. A missing or zero-capacity designator falls back to one. A fixed override can use the same number for every aircraft. Changing the override does not remove selections immediately; the next eligible tap enforces the cap, including selections previously added by holding. Tapping with no eligible target leaves the list unchanged. Disabling **Enable Alternative Targeting** restores stock selection and disables the mode shortcut.
+
+Both HUD modes use the game's target priorities. In the 3D HUD, the selector checks active markers and uses the game's tracked positions if no marker is in range. An unobserved contact uses its last known position.
 
 This selector is separate from NOTT's target-list sorting, recall and MFD navigation features.
 

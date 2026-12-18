@@ -194,7 +194,7 @@ namespace NuclearSpectator
             screen = instance.GetComponent<TacScreen>();
             if (screen == null) throw new InvalidOperationException("Cockpit screen prefab has no TacScreen.");
             screen.Initialize(target, owner);
-            // NuclearMinimap shows its cockpit map on this screen area the whole time you spectate.
+            // Older versions of NuclearMinimap can take this screen while spectating.
             if (MinimapShowsScreen())
                 Plugin.Once("targetcam-minimap", "Spectator target camera not built: NuclearMinimap shows its cockpit map on that screen while you spectate.");
             else if (Plugin.Instance != null && Plugin.Instance.ShowTargetCamera.Value)
@@ -204,15 +204,15 @@ namespace NuclearSpectator
             }
         }
 
-        // NuclearMinimap 0.4.4+ with its cockpit map on. Read through its config, without a
-        // dependency on the plugin.
+        // The HUD-only minimap no longer binds this option. Ignore orphaned
+        // settings kept for older profiles and leave the target camera available.
         private static bool MinimapShowsScreen()
         {
             if (!BepInEx.Bootstrap.Chainloader.PluginInfos.TryGetValue(MinimapGuid, out var info)
                 || info.Metadata.Version < new Version(0, 4, 4) || info.Instance == null) return false;
             var config = info.Instance.Config;
-            return Flag("General", "Enabled") && Flag("Display", "Show Cockpit Minimap");
-            bool Flag(string section, string key) => !config.TryGetEntry<bool>(section, key, out var entry) || entry.Value;
+            return config.TryGetEntry<bool>("Display", "Show Cockpit Minimap", out var cockpit) && cockpit.Value
+                && config.TryGetEntry<bool>("General", "Enabled", out var enabled) && enabled.Value;
         }
 
         private void Teardown()

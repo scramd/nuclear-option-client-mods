@@ -76,10 +76,6 @@ All values apply live through Configuration Manager. Disabling `Show Trails` or 
 
 Version 0.1.1 raises the defaults to 90 seconds and 0.60 low-altitude brightness. Existing saved settings are preserved; change these two values in Configuration Manager to use the new defaults with an existing config. Version 0.1.4 costs less frame time: it scans the map for player aircraft 10 times per second and rebuilds the stored trails 5 times per second (at once when you zoom or change a setting); only the short piece from each trail to its aircraft updates every frame.
 
-## Client testing
-
-On 2026-10-22, the user confirmed that version 0.1.0 worked correctly in their game client. Version 0.1.1 changes only the two defaults above and has not yet been retested in the client.
-
 ## Local Development Install
 
 For local installs during development:

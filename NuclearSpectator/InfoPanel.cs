@@ -6,8 +6,7 @@ using UnityEngine.UI;
 
 namespace NuclearSpectator
 {
-    // Pilot, type, speed, altitude and heading of the followed aircraft, bottom centre,
-    // with the Follow Nearest When Lost status below. Either part can show alone.
+    // Pilot, type, speed, altitude and heading of the followed aircraft, bottom centre.
     internal sealed class InfoPanel
     {
         private const float RefreshSeconds = 0.1f;
@@ -17,29 +16,25 @@ namespace NuclearSpectator
         private RectTransform? panel;
         private TextMeshProUGUI? text;
         private float nextRefresh;
-        private string? lastStatus;
         private bool broken;
-        private const float OffSeconds = 3f;
 
         internal bool Owns(Canvas canvas) => root != null && canvas.gameObject == root;
 
         // `hidden`: Hide All UI is in its hide-everything step.
-        internal void Update(bool hidden, AutoFollow follow)
+        internal void Update(bool hidden)
         {
             if (broken) return;
             try
             {
                 Aircraft? aircraft = null;
-                string? status = null;
                 var plugin = Plugin.Instance;
                 var cam = SceneSingleton<CameraStateManager>.i;
                 if (!hidden && plugin != null && plugin.Enabled.Value && cam != null && cam.currentState != null
                     && !DynamicMap.mapMaximized && GameManager.flightControlsEnabled && FollowView.Spectating())
                 {
                     aircraft = Target(plugin, cam);
-                    status = Status(plugin, cam, follow);
                 }
-                if (aircraft == null && status == null)
+                if (aircraft == null)
                 {
                     if (root != null && root.activeSelf) root.SetActive(false);
                     return;
@@ -50,10 +45,9 @@ namespace NuclearSpectator
                     root.SetActive(true);
                     nextRefresh = 0f;
                 }
-                if (Time.unscaledTime < nextRefresh && status == lastStatus) return;
+                if (Time.unscaledTime < nextRefresh) return;
                 nextRefresh = Time.unscaledTime + RefreshSeconds;
-                lastStatus = status;
-                Refresh(plugin!, aircraft, status);
+                Refresh(plugin!, aircraft);
             }
             catch (Exception error)
             {
@@ -79,32 +73,14 @@ namespace NuclearSpectator
             return aircraft;
         }
 
-        // The line shows while the feature is on, and for a moment after it is switched off
-        // (binding or F1); off is the default, so it does not stay on screen.
-        private static string? Status(Settings plugin, CameraStateManager cam, AutoFollow follow)
+        private void Refresh(Settings plugin, Aircraft aircraft)
         {
-            if (!plugin.ShowFollowNearestStatus.Value) return null;
-            if (follow.Pending) return "<color=#9FE0A0>Following the nearest aircraft...</color>";
-            bool on = plugin.FollowNearest.Value;
-            if (!on && Time.unscaledTime < plugin.FollowNearestOffTime + OffSeconds)
-                return "<color=#A0A0A0>Follow nearest when lost: off</color>";
-            if (!(cam.followingUnit is Aircraft aircraft) || !FollowView.Alive(aircraft)) return null;
-            return on ? "<color=#9FE0A0>Follow nearest when lost: on</color>" : null;
-        }
-
-        private void Refresh(Settings plugin, Aircraft? aircraft, string? status)
-        {
-            string value = string.Empty;
-            if (aircraft != null)
-            {
-                var player = aircraft.Player;
-                string pilot = player != null ? player.GetDisplayName(PlayerNameContext.Other) ?? "" : "AI";
-                float heading = Mathf.Repeat(aircraft.transform.eulerAngles.y, 360f);
-                value = $"<b>{Escape(pilot)}</b>   {Escape(aircraft.definition.unitName)}\n"
-                    + $"{UnitConverter.SpeedReading(aircraft.speed)}   ALT {UnitConverter.AltitudeReading(aircraft.transform.position.GlobalY())}   "
-                    + $"AGL {UnitConverter.AltitudeReading(aircraft.radarAlt)}   HDG {Mathf.RoundToInt(heading) % 360:000}";
-            }
-            if (status != null) value += (value.Length > 0 ? "\n" : "") + "<size=75%>" + status + "</size>";
+            var player = aircraft.Player;
+            string pilot = player != null ? player.GetDisplayName(PlayerNameContext.Other) ?? "" : "AI";
+            float heading = Mathf.Repeat(aircraft.transform.eulerAngles.y, 360f);
+            string value = $"<b>{Escape(pilot)}</b>   {Escape(aircraft.definition.unitName)}\n"
+                + $"{UnitConverter.SpeedReading(aircraft.speed)}   ALT {UnitConverter.AltitudeReading(aircraft.transform.position.GlobalY())}   "
+                + $"AGL {UnitConverter.AltitudeReading(aircraft.radarAlt)}   HDG {Mathf.RoundToInt(heading) % 360:000}";
             if (text!.fontSize != plugin.InfoFontSize.Value) text.fontSize = plugin.InfoFontSize.Value;
             if (text.text != value) text.text = value;
             panel!.sizeDelta = text.GetPreferredValues(value) + Padding;
@@ -145,7 +121,7 @@ namespace NuclearSpectator
             if (GameAssets.i != null && GameAssets.i.playerNameFont != null) text.font = GameAssets.i.playerNameFont;
             text.alignment = TextAlignmentOptions.Center;
             text.richText = true;
-            text.enableWordWrapping = false;
+            text.textWrappingMode = TextWrappingModes.NoWrap;
             text.raycastTarget = false;
             text.color = Color.white;
             text.fontSize = Plugin.Instance != null ? Plugin.Instance.InfoFontSize.Value : 22;

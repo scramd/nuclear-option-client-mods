@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["py7zr==1.1.3"]
+# dependencies = []
 # ///
-"""Build NOMM -mine and -full packs; -full references pinned external mods."""
+"""Build NOMM -mine and -full packs; -full also lists external mods by ID, without a version."""
 from __future__ import annotations
 
 import argparse
@@ -201,13 +201,23 @@ def prepared_payload(root: Path, selected: list[str] | None = None, skip_build: 
     return contents
 
 
+# NOMM's own manager plugins; a pack must not list them.
+PROTECTED_IDS = {'NOSMR', 'NOMM-Integration'}
+
+
 def reference_extras(root: Path) -> list[dict]:
-    # Read the reviewed pins without downloading or unpacking third-party files.
-    sys.path.insert(0, str(Path(__file__).resolve().parent))
-    from modpack_registry import load_locked_mods
-    return [{'id': mod['id'], 'version': mod['artifact']['version'],
-             'origin': mod['origin'], 'artifact': mod['artifact'], 'mode': 'reference'}
-            for mod in load_locked_mods(root)]
+    # External mods are listed by ID only. On import NOMM installs the newest registry
+    # version of each missing one (user decision 2026-11-14: always the latest).
+    config = tomllib.loads((root / 'tools/modpack-extras.toml').read_text(encoding='utf-8'))
+    result = []
+    for guid, entry in config.get('mods', {}).items():
+        origin = entry.get('origin', '')
+        if not re.fullmatch(r'[A-Za-z0-9_.-]+', guid) or guid in PROTECTED_IDS:
+            raise ValueError(f'Invalid or protected external ID: {guid}')
+        if not origin.startswith('https://'):
+            raise ValueError(f'External mod needs an https origin: {guid}')
+        result.append({'id': guid, 'origin': origin, 'mode': 'reference', 'version': 'latest at import'})
+    return result
 
 
 def full_payload(root: Path, own: dict[str, bytes]) -> dict[str, bytes]:
@@ -216,32 +226,25 @@ def full_payload(root: Path, own: dict[str, bytes]) -> dict[str, bytes]:
     modlist = json.loads(own['modlist.nomm.json'])
     if {m['id'] for m in modlist} & {m['id'] for m in origins}:
         raise ValueError('Third-party IDs collide with our mods')
-    modlist.extend({'id': m['id'], 'version': m['version']} for m in origins)
+    modlist.extend({'id': m['id']} for m in origins)
     contents['modlist.nomm.json'] = json.dumps(modlist, indent=2).encode()
     contents['origins.json'] = json.dumps({'schema': 1, 'mods': origins}, indent=2).encode()
     contents['PACK-README.txt'] = (
         'Nuclear Option Modpack -full\n\n'
-        'Import this whole .nommpack in NOMM 5.4.0. Import enables included mods and disables\n'
+        'Import this whole .nommpack in NOMM. Import enables included mods and disables\n'
         'other non-protected mods. Existing game/BepInEx/user configuration is preserved.\n'
-        'Your dev.dikka mods are bundled. External plugins are registry references only:\n'
-        'NOMM downloads missing external IDs from its online registry. No external DLLs,\n'
-        'assets or configurations are vendored in this archive. Pins and sources are in origins.json.\n'
-        'NOMM retains an already-installed external ID even if its version differs from the pin.\n'
-        'Use NOMM to update/remove that external mod when the pinned version is required.\n'
+        'Our mods are bundled. External mods are listed by ID only, without a version:\n'
+        'NOMM installs the newest registry version of each missing one. No external DLLs,\n'
+        'assets or configurations are in this archive. Their sources are in origins.json.\n'
+        'NOMM keeps an already-installed external mod at its installed version;\n'
+        'update it in NOMM.\n'
         'Configuration Manager: F1 (default).\n'
-        'For sound testing: F1 > NuclearSounds > Audio Test > Play Audio Test,\n'
-        'tick once and close F1. A tone plays after two seconds, followed by a lower-gear voice.\n'
-        'Autopilot downloads its Audio and Profiles from its upstream registry artifact.\n'
-        'If two fuel estimates appear, use F1 > NO Autopilot > Visuals > Show Fuel Overlay\n'
-        'to turn off its fuel overlay while retaining NuclearSounds fuel text.\n'
-        'For Loadout Presets isolation, disable it in NOMM rather than its internal Enabled\n'
-        'setting: that setting can still suppress vanilla loadout defaults.\n'
-        'Build/API checks cover our active mods. External files are downloaded by NOMM;\n'
-        'full-pack gameplay still requires testing in the client.\n'
+        'Satellite imagery is separate. Copy the three .nosat files from the Satellite Map\n'
+        'release ZIP to BepInEx/NuclearSatelliteMap/. Replace older copies.\n'
     ).encode()
     info = json.loads(own['build-info.json'])
     info['thirdPartyMode'] = 'registry-references'
-    info['thirdPartyVerification'] = 'locked-reference-metadata; game-runtime-unverified'
+    info['thirdPartyVerification'] = 'unpinned-registry-reference; game-runtime-unverified'
     info['thirdParty'] = origins
     contents['build-info.json'] = json.dumps(info, indent=2).encode()
     return contents

@@ -20,22 +20,49 @@ namespace NuclearMapPan
             var getAxis = AccessTools.Method(typeof(Player), nameof(Player.GetAxis), new[] { typeof(string) });
             var replacement = AccessTools.Method(typeof(MapPan), nameof(MapPan.GetAxis));
             var list = instructions.ToList();
-            int replaced = 0;
+            var panReads = new List<CodeInstruction>();
             for (int i = 1; i < list.Count; i++)
             {
                 if (!list[i].Calls(getAxis) || list[i - 1].opcode != OpCodes.Ldstr) continue;
                 var action = list[i - 1].operand as string;
                 if (action != MapPan.Horizontal && action != MapPan.Vertical) continue;
-                list[i].opcode = OpCodes.Call;
-                list[i].operand = replacement;
-                replaced++;
+                panReads.Add(list[i]);
             }
-            if (replaced != 2)
+            if (panReads.Count == 2)
             {
-                Plugin.Log?.LogError($"DynamicMap.MapControls has {replaced} Move Map axis reads instead of 2; the map keeps the game's speed.");
-                return instructions;
+                foreach (var read in panReads)
+                {
+                    read.opcode = OpCodes.Call;
+                    read.operand = replacement;
+                }
             }
+            else Plugin.Log?.LogError($"DynamicMap.MapControls has {panReads.Count} Move Map axis reads instead of 2; the map keeps the game's speed.");
+
+            // Replace only the lower bound of Clamp(zoom, 1f, 40f) before SetZoomLevel.
+            // Keep the native cursor pivot and leave all minimap zoom callers alone.
+            var clamp = AccessTools.Method(typeof(Mathf), nameof(Mathf.Clamp), new[] { typeof(float), typeof(float), typeof(float) });
+            var setZoom = AccessTools.Method(typeof(DynamicMap), nameof(DynamicMap.SetZoomLevel), new[] { typeof(float) });
+            var limits = new List<CodeInstruction>();
+            for (int i = 2; setZoom != null && i + 4 < list.Count; i++)
+            {
+                if (list[i - 2].opcode == OpCodes.Ldc_R4 && Equals(list[i - 2].operand, 1f)
+                    && list[i - 1].opcode == OpCodes.Ldc_R4 && Equals(list[i - 1].operand, 40f)
+                    && list[i].Calls(clamp) && list[i + 4].Calls(setZoom))
+                    limits.Add(list[i - 2]);
+            }
+            if (limits.Count == 1)
+            {
+                limits[0].opcode = OpCodes.Call;
+                limits[0].operand = AccessTools.Method(typeof(MapControlsPatch), nameof(MinimumZoom));
+            }
+            else Plugin.Log?.LogWarning($"Found {limits.Count} expanded map zoom limits; keeping the game's zoom range.");
             return list;
+        }
+
+        private static float MinimumZoom()
+        {
+            var settings = Plugin.Instance;
+            return settings != null && settings.Enabled.Value ? settings.MinimumZoom.Value : 1f;
         }
     }
 

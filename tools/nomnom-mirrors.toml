@@ -1,6 +1,22 @@
 # Public build/package inputs. Project files supply plugin versions.
 configuration = "Release"
 
+[mods.NuclearChat]
+id = "com.scramd.nuclearchat"
+display_name = "NuclearChat"
+description = "Scroll through chat history, expand grouped events and adjust the size and timing of chat and kill feed messages."
+tags = ["QoL", "HUD", "Multiplayer"]
+include = ["README.md"]
+project = "NuclearChat/NuclearChat.csproj"
+
+[mods.NuclearHold]
+id = "com.scramd.nuclearhold"
+display_name = "NuclearHold"
+description = "Hold altitude and heading or follow a flight path. Adjust targets with the stick. Includes terrain avoidance for planes and helicopters in forward flight."
+tags = ["QoL", "Controls", "HUD"]
+include = ["README.md", "THIRD-PARTY-NOTICES.txt"]
+project = "NuclearHold/NuclearHold.csproj"
+
 [mods.NuclearConnectivity]
 id = "dev.dikka.nuclearconnectivity"
 display_name = "NuclearConnectivity"
@@ -24,6 +40,14 @@ description = "Client-side Nuclear Option mod that cuts to black and briefly mut
 tags = ["Immersion", "QoL"]
 include = ["README.md"]
 project = "NuclearDeathBlackout/NuclearDeathBlackout.csproj"
+
+[mods.NuclearDualSense]
+id = "com.scramd.nucleardualsense"
+display_name = "NuclearDualSense"
+description = "Client-side Nuclear Option mod for the Sony DualSense controller: touchpad movement and zoom on the expanded map, adaptive rudder triggers driven by the aircraft's live rudder force, USB HD haptics and optional gyro head look."
+tags = ["QoL", "Controls", "Immersion"]
+include = ["README.md"]
+project = "NuclearDualSense/NuclearDualSense.csproj"
 
 [mods.NuclearMapPlayerNames]
 id = "dev.dikka.nuclearmapplayernames"
@@ -52,7 +76,7 @@ project = "NuclearMapMarkings/NuclearMapMarkings.csproj"
 [mods.NuclearMapPan]
 id = "dev.dikka.nuclearmappan"
 display_name = "NuclearMapPan"
-description = "Client-side Nuclear Option mod that moves the expanded map faster with a controller stick, with an adjustable stick curve and top speed."
+description = "Zoom farther out on the expanded map and adjust controller pan speed and fine positioning."
 tags = ["QoL", "Map"]
 include = ["README.md"]
 project = "NuclearMapPan/NuclearMapPan.csproj"
@@ -64,14 +88,6 @@ description = "Client-side Nuclear Option mod that draws fading, altitude-shaded
 tags = ["QoL", "Map", "Multiplayer"]
 include = ["README.md"]
 project = "NuclearMapTrails/NuclearMapTrails.csproj"
-
-[mods.NuclearMfdWeapons]
-id = "dev.dikka.nuclearmfdweapons"
-display_name = "NuclearMfdWeapons"
-description = "Cockpit weapon, ammunition and countermeasure display with a brief loadout preview and optional stock HUD."
-tags = ["QoL", "HUD", "Immersion"]
-include = ["README.md", "THIRD-PARTY-NOTICES.txt"]
-project = "NuclearMfdWeapons/NuclearMfdWeapons.csproj"
 
 [mods.NuclearNightVision]
 id = "dev.dikka.nuclearnightvision"
@@ -92,19 +108,11 @@ project = "NuclearTargeting/NuclearTargeting.csproj"
 [mods.NuclearSatelliteMap]
 id = "dev.dikka.nuclearsatellitemap"
 display_name = "NuclearSatelliteMap"
-description = "Satellite imagery with transparent water on the native map, with per-view opacity. Includes the Heartland and Ignus map data."
+description = "Satellite imagery with transparent water on the native map, with per-view opacity. Includes Inverno, Heartland and Ignus at 5 m per pixel."
 tags = ["Map", "Visual"]
 include = ["README.md", "DATA-NOTICE.md"]
-data = { "maps/heartland-46396.nosat" = "62cdc7c8a473d83a62c40be0d52a5e07b4c9b0ca0d439d9d42aacc61468703cd", "maps/ignus-archipelago-46395.nosat" = "7237559565ba7783ee9066cbfd9a8406983ee68a259438e267a14aa5714ea095" }
+data = { "maps/heartland-035.nosat" = "2566b1e8671b901e16ae565a1390f644304014e0e869c2c97ef787c497de574a", "maps/ignus-035.nosat" = "dfb1bc788f4bd5f232c994feb19038059daa96097404da7051bb844d867fe938", "maps/inverno-035.nosat" = "4d3ce6a8cb4e44b50222c8cde25e4f8c1c4afe30cc283feaf9ee73da91b28880" }
 project = "NuclearSatelliteMap/NuclearSatelliteMap.csproj"
-
-[mods.NuclearSounds]
-id = "dev.dikka.nuclearsounds"
-display_name = "NuclearSounds"
-description = "Client-side designation tones, voice callouts, and fuel/terrain warnings with estimated fuel time."
-tags = ["QoL", "HUD", "Audio"]
-include = ["README.md", "assets/**"]
-project = "NuclearSounds/NuclearSounds.csproj"
 
 [mods.NuclearSpectator]
 id = "dev.dikka.nuclearspectator"
@@ -141,16 +149,7 @@ project = "NuclearDelivery/NuclearDelivery.csproj"
 [mods.NuclearMinimap]
 id = "dev.dikka.nuclearminimap"
 display_name = "NuclearMinimap"
-description = "Native minimap orientation and hold zoom, with an optional cockpit map display and configurable HUD visibility."
+description = "Choose the HUD minimap orientation. Zoom automatically for taxi and takeoff, or adjust the zoom by hand."
 tags = ["QoL", "HUD", "Map"]
 include = ["README.md", "THIRD-PARTY-NOTICES.txt"]
 project = "NuclearMinimap/NuclearMinimap.csproj"
-
-[mods.NuclearLiveFeed]
-id = "dev.dikka.nuclearlivefeed"
-display_name = "NuclearLiveFeed"
-description = "Live tactical map on a second screen: open map.scramd.com in Chrome or Edge while you fly. Shows your side’s known contacts, missile warnings, estimated air-defense areas and runway guidance. Inspect or pin aircraft, pick game targets and copy grid calls for your team. Join a side and take an aircraft for flight readouts and target picking."
-info_url = "https://map.scramd.com/guide"
-tags = ["Map", "Integration"]
-include = ["README.md"]
-project = "NuclearLiveFeed/NuclearLiveFeed.csproj"

@@ -6,6 +6,13 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
+  <!-- A release snapshot can omit NuclearSounds. A missing file in an included mod must still fail. -->
+  <PropertyGroup Condition="Exists('../../NuclearSounds/NuclearSounds.csproj')">
+    <DefineConstants>$(DefineConstants);HAS_NUCLEAR_SOUNDS</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="Exists('../../NuclearSounds/NuclearSounds.csproj')">
+    <Compile Include="../../NuclearSounds/FuelTimeEstimate.cs" Link="Production/FuelTimeEstimate.cs" />
+  </ItemGroup>
   <ItemGroup>
     <Compile Include="../../NuclearSatelliteMap/SatelliteBlocks.cs" Link="Production/SatelliteBlocks.cs" />
     <Compile Include="../../NuclearSatelliteMap/SatelliteMapFile.cs" Link="Production/SatelliteMapFile.cs" />
@@ -13,15 +20,11 @@
     <Compile Include="../../NuclearTargeting/TapTargetBuffer.cs" Link="Production/TapTargetBuffer.cs" />
     <Compile Include="../../NuclearUnits/HudUnitFormatter.cs" Link="Production/HudUnitFormatter.cs" />
     <Compile Include="../../NuclearTrackAge/TrackAgeFormatter.cs" Link="Production/TrackAgeFormatter.cs" />
-    <Compile Include="../../NuclearSounds/FuelTimeEstimate.cs" Link="Production/FuelTimeEstimate.cs" />
     <Compile Include="../../NuclearDelivery/DeliveryLedger.cs" Link="Production/DeliveryLedger.cs" />
     <Compile Include="../../NuclearDelivery/DeliveryLayout.cs" Link="Production/DeliveryLayout.cs" />
-    <Compile Include="../../NuclearMinimap/MapPresentation.cs" Link="Production/MapPresentation.cs" />
     <Compile Include="../../NuclearMinimap/MapZoom.cs" Link="Production/MapZoom.cs" />
     <Compile Include="../../NuclearMinimap/MapCenter.cs" Link="Production/MapCenter.cs" />
     <Compile Include="../../NuclearMinimap/TapHoldGesture.cs" Link="Production/TapHoldGesture.cs" />
-    <Compile Include="../../NuclearMinimap/FlightInstrumentMath.cs" Link="Production/FlightInstrumentMath.cs" />
-    <Compile Include="../../NuclearMinimap/Affine2.cs" Link="Production/Affine2.cs" />
     <Compile Include="../../NuclearMapTrails/TrailHistory.cs" Link="Production/TrailHistory.cs" />
     <Compile Include="../../NuclearMapMarkings/MarkingsGeometry.cs" Link="Production/MarkingsGeometry.cs" />
     <Compile Include="../../NuclearSpectator/SpectatorCycle.cs" Link="Production/SpectatorCycle.cs" />

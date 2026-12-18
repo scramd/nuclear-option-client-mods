@@ -22,6 +22,7 @@ namespace NuclearSpectator
         private static Vector3 offset;
         private static Aircraft? owner;
         private static bool exterior;
+        internal static bool Outside(Unit followed) => exterior && ReferenceEquals(owner, followed);
         private static bool horizonLocked;
         private static bool overridden;
         private static Vector3 nativePosition;

@@ -151,6 +151,15 @@ class Fixture(unittest.TestCase):
 
 
 class LocalPreparation(Fixture):
+    def test_individual_notes_in_one_snapshot(self):
+        path = self.root / 'notes.json'
+        path.write_text(json.dumps({'Alpha': 'First release', 'our': 'Import in NOMM'}))
+        notes = cli.read_notes(path)
+        with self.assertRaisesRegex(ValueError, 'Missing release notes for Beta'):
+            self.make_plan(['Alpha', 'Beta'], notes=notes)
+        plan = self.make_plan(packs=['our'], notes=notes)
+        self.assertEqual({i['name']: i['notes'] for i in plan['items']}, notes)
+
     def test_source_exclusion_is_per_plan_and_keeps_build_metadata_consistent(self):
         value = self.make_plan(exclude_source_mods=['Beta'])
         files = engine.read_source(self.out / 'plan.json', value)
@@ -265,6 +274,7 @@ class LocalPreparation(Fixture):
         item = value['items'][0]
         result = engine.manifest(mod, item, {'sha256': 'a' * 64}, value)
         self.assertEqual(result['downloadCount'], 123)
+        self.assertEqual(result['isAiAssisted'], 'True')
         self.assertEqual([a['version'] for a in result['artifacts']], ['1.2.3', '1.0.0'])
         self.assertEqual(result['artifacts'][0]['dependencies'], old['dependencies'])
         self.assertEqual(result['githubRepoName'], 'test')

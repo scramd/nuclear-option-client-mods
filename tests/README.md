@@ -6,6 +6,7 @@ interrupted GitHub publication simulated without external writes:
 
 ```bash
 uv run --with py7zr==1.1.3 python -B -m unittest discover -s tests -p 'test_*.py'
+# py7zr is for the release CLI's archive checks; the modpack tests do not need it.
 ```
 
 These checks do not publish anything or establish game behavior. File-symlink
@@ -29,7 +30,7 @@ SatelliteMapChecks links the production SatelliteBlocks and SatelliteMapFile sou
 
 `GameBoundaryStubs.cs` supplies small test-only game/Unity boundaries so the real calculations can execute without proprietary client assemblies. Passing these checks does **not** verify game API compatibility, Harmony hooks, Unity UI/layout/lifecycle behavior, audio, networking, or runtime performance. Those require builds against matching client references and an authorized game smoke test.
 
-After building the nineteen active plugins, run [ClientApiCheck](ClientApiCheck/README.md) against real client metadata. It checks declared Harmony targets, compiled typed field references and the explicit reflection-field contract, without executing the game. Use [SMOKE-TESTS.md](SMOKE-TESTS.md) for the remaining runtime checks.
+After building the active mods, run [ClientApiCheck](ClientApiCheck/README.md) against real client metadata. It checks declared Harmony targets, compiled typed field references and the explicit reflection-field contract, without executing the game. Use [SMOKE-TESTS.md](SMOKE-TESTS.md) for the remaining runtime checks.
 
 ## Modpack producer checks
 
@@ -45,10 +46,10 @@ These check all upstream recognized names, safe fallback metadata and custom-reg
 
 ```bash
 uv run --python 3.11 python -m unittest discover -s tests -p test_build_modpack.py
-uv run --python 3.11 --with py7zr==1.1.3 python -m unittest discover -s tests -p "test_*modpack*.py"
+uv run --python 3.11 python -m unittest discover -s tests -p "test_*modpack*.py"
 ```
 
-Fixture tests cover NOMM layout/metadata, DLL/media selection, retired-mod rejection, invalid ID/version rejection, build failure and missing-payload preservation, environment handling, and truthful hash provenance. Full-pack tests add source/pin/dependency checks, archive path/type/size/collision safety, media/notices retention, changed registry independence, cached hash rejection, and preservation of both previous outputs on staging failure. Refresh tests cover origins, URL normalization/redirects, download bounds, hashes, dependencies/extends and preservation of the old lock on failure. They do not launch NOMM or the game. `uv run --script tools/build-modpack.py` builds and runs all six .NET verification programs once before producing both packs; use that default command for a new candidate.
+Fixture tests cover NOMM layout/metadata, DLL/media selection, retired-mod rejection, invalid ID/version rejection, build failure and missing-payload preservation, environment handling, and truthful hash provenance. Full-pack tests check that external mods are listed by ID without a version and never vendored, reject protected IDs, non-HTTPS origins and ID collisions with our mods, and preserve both previous outputs on staging failure. They do not launch NOMM or the game. `uv run --script tools/build-modpack.py` builds and runs all six .NET verification programs once before producing both packs; use that default command for a new candidate.
 
 ## Configuration migration checks
 
@@ -58,7 +59,7 @@ Fixture tests cover NOMM layout/metadata, DLL/media selection, retired-mod rejec
 dotnet run --project Shared/NuclearModMigration/tests/MigrationChecks.csproj -c Release
 ```
 
-Fuel-time checks now link NuclearSounds production source. Offline migration checks do not validate the optional Targeting/Sounds event bridge in a game.
+Fuel-time checks run only in checkouts that contain the old Sounds project.
 
 ### Delivery counters
 

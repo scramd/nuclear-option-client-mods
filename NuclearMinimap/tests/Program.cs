@@ -15,16 +15,20 @@ try
     var destination = new ConfigFile(target, true);
     Check(MinimapConfigMigration.Import(destination, log, legacy), "BepInEx header-only destination imports");
     Check(!destination.Bind("General", "Enabled", true).Value, "disabled master imports");
-    Check(destination.Bind("Display", "HUD Minimap", "HideWhenMfdVisible").Value == "AlwaysShow", "HUD choice imports");
     Check(destination.Bind("Display", "Minimap Orientation", "NorthUp").Value == "HeadingUp", "orientation imports");
     Check(destination.Bind("Controls", "Hold Zoom In", "None").Value == "Z + LeftControl", "shortcut representation imports exactly");
     var speed = destination.Bind("Controls", "Zoom Speed", 1f);
     Check(speed.Value == 2.25f && (float)speed.DefaultValue == 1f, "numeric preference imports and reset default stays new");
     Check(destination.Bind("Controls", "Zoom Hold Delay", .3f).Value == .75f, "hold delay imports");
     Check(!destination.Bind("Controls", "Consume Zoom Bindings", true).Value, "consumption preference imports");
-    Check(destination.Bind("Display", "Show Cockpit Minimap", true).Value, "new cockpit option defaults enabled");
+    var zoom = destination.Bind("Display", "Starting Zoom", MapZoom.Starting, new ConfigDescription("Initial HUD map zoom",
+        new AcceptableValueRange<float>(MapZoom.Minimum, MapZoom.Maximum)));
+    Check(zoom.Value == 1.5f, "starting zoom defaults to a wider view on an existing config");
+    zoom.Value = 3.25f;
     destination.Save();
     var reload = new ConfigFile(target, false);
+    Check(reload.Bind("Display", "Starting Zoom", MapZoom.Starting).Value == 3.25f, "chosen starting zoom survives restart");
+    Check(reload.Bind("Display", "HUD Minimap", "").Value == "AlwaysShow", "old cockpit setting survives as an unused key");
     Check(reload.Bind("Future", "Opaque Value", "").Value == "a=b=c", "unknown values survive save and restart");
     Check(!MinimapConfigMigration.Import(reload, log, legacy), "saved imported config never reimports");
     Check(File.ReadAllBytes(legacy).SequenceEqual(original), "legacy bytes never change");

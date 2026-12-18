@@ -13,7 +13,7 @@ When an enemy target has tracking data, NuclearTrackAge can append the track age
 - maximized dynamic-map target info labels
 - target selector list rows
 - target camera grid readout
-- small HUD target info for the selected target
+- selected target info on the classic HUD and 0.35's 3D sight, including tracks at constant range
 
 By default, labels only appear after the game considers the target position outdated. At 35 seconds, the label switches from `AGE` to `STALE`.
 

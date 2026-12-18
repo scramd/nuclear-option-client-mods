@@ -8,6 +8,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../MinimapConfigMigration.cs" Link="MinimapConfigMigration.cs" />
+    <Compile Include="../MapZoom.cs" Link="MapZoom.cs" />
     <Reference Include="BepInEx"><HintPath>$(BepInExCoreDir)/BepInEx.dll</HintPath></Reference>
   </ItemGroup>
 </Project>

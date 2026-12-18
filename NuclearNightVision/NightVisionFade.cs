@@ -5,17 +5,26 @@ using UnityEngine.Rendering;
 
 namespace NuclearNightVision
 {
-    // The native NightVision.Update switches instantly between two post-processing
-    // volumes: its own night vision volume and LevelInfo.PostProcessing (the normal view).
-    // After it runs, this keeps both volumes enabled during a switch and crossfades their
-    // weights. When the fade ends, the enabled flags and weights are the native ones again.
+    // Toggle reads the current state from the night volume. During a fade both
+    // volumes are enabled, so finish the previous switch before the game reads it.
+    [HarmonyPatch(typeof(NightVision), nameof(NightVision.Toggle))]
+    internal static class TogglePatch
+    {
+        private static void Prefix() => NightVisionFade.BeforeSwitch();
+    }
+
+    // Camera auto-NVG calls SetActive directly, bypassing Toggle.
+    [HarmonyPatch(typeof(NightVision), "SetActive")]
+    internal static class SetActivePatch
+    {
+        private static void Prefix(bool active) => NightVisionFade.BeforeSwitch(active);
+    }
+
     [HarmonyPatch(typeof(NightVision), "Update")]
     internal static class NightVisionFade
     {
         private static readonly AccessTools.FieldRef<NightVision, Volume> NightVisionVolume =
             AccessTools.FieldRefAccess<NightVision, Volume>("postProcessing");
-        private static readonly AccessTools.FieldRef<NightVision, bool> NightVisionActive =
-            AccessTools.FieldRefAccess<NightVision, bool>("nightVisActive");
 
         private static NightVision? _owner;
         private static Volume? _nightVolume;
@@ -24,7 +33,14 @@ namespace NuclearNightVision
         private static float _normalWeight = 1f;
         private static float _amount;
         private static bool _blending;
+        private static bool _target;
         private static bool _failed;
+
+        internal static void BeforeSwitch(bool? active = null)
+        {
+            // Forget the previous pair so the next update accepts this switch instantly.
+            if (_blending && active != _target) Restore();
+        }
 
         private static void Postfix(NightVision __instance)
         {
@@ -53,7 +69,6 @@ namespace NuclearNightVision
                 return;
             }
 
-            bool active = NightVisionActive(nightVision);
             if (nightVision != _owner || nightVolume != _nightVolume || normalVolume != _normalVolume)
             {
                 // New scene or new volumes: start at the current native state, without a fade.
@@ -63,14 +78,15 @@ namespace NuclearNightVision
                 _normalVolume = normalVolume;
                 _nightWeight = nightVolume.weight;
                 _normalWeight = normalVolume.weight;
-                _amount = active ? 1f : 0f;
+                _amount = nightVolume.enabled ? 1f : 0f;
                 return;
             }
 
-            _amount = FadeMath.Step(_amount, active, Time.unscaledDeltaTime, settings.FadeInSeconds.Value, settings.FadeOutSeconds.Value);
-            if (_amount == (active ? 1f : 0f))
+            if (!_blending) _target = nightVolume.enabled;
+            _amount = FadeMath.Step(_amount, _target, Time.unscaledDeltaTime, settings.FadeInSeconds.Value, settings.FadeOutSeconds.Value);
+            if (_amount == (_target ? 1f : 0f))
             {
-                Finish(active);
+                Finish();
                 return;
             }
 
@@ -83,30 +99,26 @@ namespace NuclearNightVision
         }
 
         // Puts the native state back: the captured weights and the enabled flags native code set.
-        private static void Finish(bool active)
+        private static void Finish()
         {
             if (!_blending) return;
             _blending = false;
             if (_nightVolume != null)
             {
                 _nightVolume.weight = _nightWeight;
-                _nightVolume.enabled = active;
+                _nightVolume.enabled = _target;
             }
             if (_normalVolume != null)
             {
                 _normalVolume.weight = _normalWeight;
-                _normalVolume.enabled = !active;
+                _normalVolume.enabled = !_target;
             }
         }
 
         // Ends any fade now, as if it had finished, and forgets the tracked scene.
         internal static void Restore()
         {
-            if (_blending)
-            {
-                bool active = _owner != null ? NightVisionActive(_owner) : _amount >= 0.5f;
-                Finish(active);
-            }
+            Finish();
             _owner = null;
             _nightVolume = null;
             _normalVolume = null;

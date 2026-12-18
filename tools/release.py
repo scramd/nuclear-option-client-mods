@@ -23,7 +23,7 @@ ONE REPOSITORY, LOCAL BUILDS
   mod is released. No private Git/jj history, internal notes, game assemblies or
   GitHub Actions are exported. Builds and checks run locally from the exact
   frozen public source. ZIPs and the optional modpack use the same built DLLs.
-  --pack mine bundles your mods; --pack full adds pinned external registry
+  --pack mine bundles your mods; --pack full adds external registry
   references without vendoring their files. Both packs have independent versions.
 
 TWO WAYS TO USE THIS CLI
@@ -111,7 +111,7 @@ def parser():
     plan.add_argument('--output', type=Path, required=True, help='New or empty release directory for plan.json and source/')
     plan.add_argument('--repo', help='Override tools/release.toml destination (OWNER/NAME under scramd)')
     plan.add_argument('--prerelease', action='store_true', help='Mark every selected GitHub release as a prerelease; versions stay numeric')
-    plan.add_argument('--notes-file', type=Path, help='UTF-8 release notes shared by selected releases; default factual name/version/game summary')
+    plan.add_argument('--notes-file', type=Path, help='Shared UTF-8 text or .json keyed by mod name, our or full')
     plan.add_argument('--license-file', type=Path, help='Copy the chosen license into the public snapshot as LICENSE')
     plan.add_argument('--include-untracked', action='store_true', help='Include new nonignored allowlisted source files; default tracked worktree files only')
     plan.add_argument('--offline', action='store_true', help='Make a local preview without network discovery; replan online before publishing')
@@ -154,6 +154,18 @@ def render(value):
             print('  Omitted NEW source (use --include-untracked if needed):', name)
     else:
         print(json.dumps(value, indent=2, ensure_ascii=False))
+
+
+def read_notes(path):
+    if not path:
+        return ''
+    text = path.read_text('utf-8-sig')
+    if path.suffix.lower() != '.json':
+        return text
+    notes = json.loads(text)
+    if not isinstance(notes, dict) or not all(isinstance(value, str) for value in notes.values()):
+        raise ValueError('Expected JSON release notes keyed by mod name, our or full')
+    return notes
 
 
 def confirm_publish(path):
@@ -267,7 +279,7 @@ def main(argv=None):
                                 prerelease=args.prerelease, include_untracked=args.include_untracked,
                                 license_file=args.license_file,
                                 exclude_source_mods=args.exclude_source_mod,
-                                notes=args.notes_file.read_text('utf-8-sig') if args.notes_file else '')
+                                notes=read_notes(args.notes_file))
         elif args.command == 'prepare':
             value = engine.prepare(args.plan)
         elif args.command == 'publish':

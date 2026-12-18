@@ -22,6 +22,7 @@ namespace NuclearSpectator
         internal CleanView(InfoPanel info) => this.info = info;
 
         internal bool HidesOverlay => level == HideLevel.All && !DynamicMap.mapMaximized;
+        internal bool HidesHud => level != HideLevel.None;
 
         internal void Update()
         {
@@ -52,7 +53,7 @@ namespace NuclearSpectator
             }
             if (Time.unscaledTime < nextScan) return;
             nextScan = Time.unscaledTime + ScanSeconds;
-            foreach (var canvas in Object.FindObjectsOfType<Canvas>())
+            foreach (var canvas in Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None))
             {
                 if (canvas == null || !canvas.enabled || !canvas.isRootCanvas || !OnScreen(canvas)) continue;
                 if ((ui != null && canvas == ui.menuCanvas) || info.Owns(canvas)) continue;

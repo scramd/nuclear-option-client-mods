@@ -37,6 +37,7 @@ namespace NuclearMapPan
     internal sealed class Settings
     {
         internal ConfigEntry<bool> Enabled { get; }
+        internal ConfigEntry<float> MinimumZoom { get; }
         internal ConfigEntry<float> TopSpeed { get; }
         internal ConfigEntry<float> CrossAt { get; }
         internal ConfigEntry<float> GameSpeedAt { get; }
@@ -46,7 +47,10 @@ namespace NuclearMapPan
         internal Settings(ConfigFile config)
         {
             Enabled = config.Bind("General", "Enabled", true,
-                "Change how fast the expanded map moves. Off keeps the game's speed.");
+                "Adjust movement and zoom limits on the expanded map. Off restores the game's limits on the next zoom input.");
+            MinimumZoom = config.Bind("Expanded Map", "Minimum Zoom", 0.5f, new ConfigDescription(
+                "Lowest scale when zooming out. At 0.5 you can see twice as far across the map. Set 1 for the original limit.",
+                new AcceptableValueRange<float>(0.25f, 1f)));
             TopSpeed = config.Bind("Controller", "Top Speed", 2.75f, new ConfigDescription(
                 "Map speed at full stick, as a multiple of the game's speed at full stick.",
                 new AcceptableValueRange<float>(1.05f, 10f)));

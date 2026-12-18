@@ -9,16 +9,6 @@ namespace NuclearSpectator
     // every native path (map icon, scoreboard, spectate controls) and the mod's own.
     internal static class FollowView
     {
-        // Set while the mod follows a new aircraft for one whose view it remembers.
-        internal static FollowedView? PreviousOverride;
-
-        // Counts follow changes the mod did not make, so a pending Follow Nearest switch
-        // yields to them (spawn menu, map, scoreboard, aircraft keys). The game's own steps
-        // of a loss do not count; they can arrive after the loss is seen: the hand-off to
-        // the ejected pilot (a FixedUpdate later on the host), the drop of a disabled
-        // aircraft (its SyncVar can trail the pilot-death RPC) and the drop of that pilot.
-        internal static int OtherFollows { get; private set; }
-
         internal static FollowedView Current(CameraStateManager cam)
         {
             if (!(cam.followingUnit is Aircraft aircraft) || !Alive(aircraft)) return FollowedView.None;
@@ -33,16 +23,6 @@ namespace NuclearSpectator
             var pilots = aircraft.pilots;
             var pilot = pilots != null && pilots.Length > 0 ? pilots[0] : null;
             return pilot == null || (!pilot.ejected && !pilot.dead);
-        }
-
-        internal static void NoteFollow(CameraStateManager cam, Unit unit)
-        {
-            if (PreviousOverride != null) return;
-            var followed = cam.followingUnit;
-            if (unit == null && (followed is PilotDismounted || (followed is Aircraft gone && (gone == null || gone.disabled)))) return;
-            if (unit is PilotDismounted pilot && pilot.pilotNumber == 0 && followed is Aircraft parent && parent != null
-                && pilot.parentUnit == parent.persistentID) return;
-            OtherFollows++;
         }
 
         internal static bool Spectating()
@@ -63,13 +43,12 @@ namespace NuclearSpectator
     [HarmonyPatch(typeof(CameraStateManager), nameof(CameraStateManager.SetFollowingUnit))]
     internal static class SetFollowingUnitPatch
     {
-        private static void Prefix(CameraStateManager __instance, Unit unit, out FollowedView __state)
+        private static void Prefix(CameraStateManager __instance, out FollowedView __state)
         {
             __state = FollowedView.None;
             try
             {
-                FollowView.NoteFollow(__instance, unit);
-                __state = FollowView.PreviousOverride ?? FollowView.Current(__instance);
+                __state = FollowView.Current(__instance);
             }
             catch (Exception error) { Plugin.Report("follow view", error); }
         }

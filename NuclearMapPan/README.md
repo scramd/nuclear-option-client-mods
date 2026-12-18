@@ -10,7 +10,7 @@
 - A stick curve you shape with four settings: small stick movements stay precise, full stick is fast
 - A diagonal push moves at the same speed as a straight push
 - Optional speed for keys bound to Move Map (default: the game's speed)
-- Mouse dragging, zoom, the minimized map and the cockpit minimap are not changed
+- Zoom out to see twice as far across the expanded map. The original maximum zoom, mouse dragging and minimap controls stay the same.
 
 ## Settings
 
@@ -18,7 +18,8 @@
 
 | Setting | Default | Meaning |
 |---|---|---|
-| General / Enabled | true | Off keeps the game's speed |
+| General / Enabled | true | Off restores stock movement and the stock limit on the next zoom input |
+| Expanded Map / Minimum Zoom | 0.5 | Smallest expanded map scale, from 0.25 to 1. Set 1 to restore the stock zoom range. |
 | Controller / Top Speed | 2.75 | Speed at full stick, as a multiple of the game's full-stick speed (1.05 to 10) |
 | Controller / Matches Game At | 0.55 | Stick deflection where the map moves exactly as fast as in the game; slower below, faster above (0.05 to 0.9) |
 | Controller / Game Top Speed At | 0.75 | Stick deflection where the map reaches the game's full-stick speed; keep it above Matches Game At (0.1 to 0.95) |
@@ -28,6 +29,8 @@
 The curve is a smooth monotone cubic through those points: it always rises with the stick and never moves the map backwards. The Desmos graph "NuclearMapPan stick curve" shows the same curve with the same four controls.
 
 ## How it works
+
+The expanded map normally limits zoom to 1 through 40. The mod changes only the lower limit in the game's zoom control. Scroll out as usual to use the extra range. Inverno is twice as wide and tall as Heartland, so at 0.5 it occupies the same space as Heartland at 1.
 
 On the expanded map, the game's `DynamicMap.MapControls` reads the Move Map Horizontal and Move Map Vertical actions and moves the map by the stick value times 300 units per second, divided by the zoom. A Harmony transpiler sends those two reads through the mod, which multiplies them. When a controller gives the input (Rewired joystick source), the stick curve applies; otherwise the keyboard speed applies. The game still applies the frame time, the zoom, the map edges and its own map update, so the map moves the same way, only at a different speed.
 

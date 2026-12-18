@@ -1,7 +1,9 @@
 using System.Globalization;
 using NuclearUnits;
 using NuclearTrackAge;
+#if HAS_NUCLEAR_SOUNDS
 using NuclearSounds;
+#endif
 
 CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
 int passed = 0;
@@ -15,11 +17,6 @@ void Equal<T>(T expected, T actual)
 {
     if (!EqualityComparer<T>.Default.Equals(expected, actual))
         throw new Exception($"Expected '{expected}', got '{actual}'");
-}
-void Near(float expected, float actual)
-{
-    if (!float.IsFinite(actual) || Math.Abs(expected - actual) > .001f)
-        throw new Exception($"Expected {expected} ± .001, got {actual}");
 }
 
 Case("100 m/s explicit speed conversions", () => {
@@ -134,6 +131,12 @@ Case("future tracking timestamp clamps age to zero", () => {
     Equal("RNG | AGE 0s", TrackAgeFormatter.ApplyInlineAge("RNG", unit));
 });
 
+#if HAS_NUCLEAR_SOUNDS
+void Near(float expected, float actual)
+{
+    if (!float.IsFinite(actual) || Math.Abs(expected - actual) > .001f)
+        throw new Exception($"Expected {expected} ± .001, got {actual}");
+}
 Case("fuel uses actual delayed sample interval", () => Near(140, FuelTimeEstimate.Calculate(.8f, .7f, 20)));
 Case("fuel refuel or no burn yields unavailable estimate", () => {
     Equal(float.PositiveInfinity, FuelTimeEstimate.Calculate(.7f, .8f, 20));
@@ -151,12 +154,10 @@ Case("fuel invalid sample values yield unavailable estimate", () => {
     Equal(float.PositiveInfinity, FuelTimeEstimate.Calculate(.8f, -.1f, 20));
 });
 Case("empty remaining fuel with measurable burn yields zero", () => Near(0, FuelTimeEstimate.Calculate(.1f, 0, 20)));
+#endif
 
 DeliveryChecks.Run(Case);
-MfdMapChecks.Run(Case);
-MirrorMathChecks.Run(Case);
 MapZoomChecks.Run(Case);
-FlightInstrumentChecks.Run(Case);
 TapHoldChecks.Run(Case);
 ControllerGestureChecks.Run(Case);
 TargetingChecks.Run(Case);

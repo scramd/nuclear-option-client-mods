@@ -10,7 +10,7 @@ foreach ($folder in @('tools/uv', 'tools/git/cmd')) {
     $candidate = Join-Path $outerRoot $folder
     if (Test-Path -LiteralPath $candidate -PathType Container) { $env:PATH = "$candidate;$env:PATH" }
 }
-$uv = (Get-Command uv -CommandType Application -ErrorAction Stop).Source
+$uv = (Get-Command uv -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
 Push-Location $repoRoot
 try {
     if ($ReleaseArguments.Count -eq 0) {

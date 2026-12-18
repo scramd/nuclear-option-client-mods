@@ -13,7 +13,7 @@ namespace NuclearSpectator
         private static readonly CockpitSession Cockpit = new CockpitSession();
         private static readonly InfoPanel Info = new InfoPanel();
         private static readonly CleanView CleanView = new CleanView(Info);
-        private static readonly AutoFollow AutoFollow = new AutoFollow();
+        internal static bool HidesHud => CleanView.HidesHud;
         private static int lastFrame = -1;
         private static bool announced;
 
@@ -25,14 +25,12 @@ namespace NuclearSpectator
             if (!announced) Announce();
             try { AircraftCycler.Update(); }
             catch (Exception error) { Plugin.Report("aircraft cycling", error); }
-            try { AutoFollow.Update(); }
-            catch (Exception error) { Plugin.Report("follow nearest", error); AutoFollow.Reset(); }
             Cockpit.Update();
             try { PlaceholderHud.Update(Cockpit.HudActive); }
             catch (Exception error) { Plugin.Report("empty HUD hiding", error); }
             try { CleanView.Update(); }
             catch (Exception error) { Plugin.Report("hide all UI", error); CleanView.Dispose(); }
-            Info.Update(CleanView.HidesOverlay, AutoFollow);
+            Info.Update(CleanView.HidesOverlay);
         }
 
         // One log line per process. No in-game message: nothing shows while you fly.

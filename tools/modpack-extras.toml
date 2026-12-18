@@ -1,15 +1,9 @@
-# Third-party registry references for the full pack. Versions/checksums live in the lock.
-# Layouts are reviewed explicitly: never copy a release's game/core/config files.
+# External mods for the full pack, listed by registry ID without a version: on import
+# NOMM installs the newest registry version of each missing one (user decision 2026-11-14).
+# Nothing of theirs is vendored. The origin is recorded in the pack's origins.json.
+# Collimated HUD (vet.solar.collimatedhud) was removed for good on 2026-11-14.
 [mods."BepInEx.ConfigurationManager"]
 origin = "https://github.com/BepInEx/BepInEx.ConfigurationManager"
-layout = "zip"
-strip_prefix = "BepInEx/plugins/"
 
 [mods."LoadoutPresets"]
 origin = "https://github.com/RudrNaik/NO-LoadoutPresets"
-layout = "dll"
-
-[mods."no-autopilot-mod"]
-origin = "https://github.com/qwerty1423/no-autopilot-mod"
-layout = "7z"
-strip_prefix = "no-autopilot-mod/"

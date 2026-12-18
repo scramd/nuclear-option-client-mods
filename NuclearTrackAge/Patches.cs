@@ -5,6 +5,35 @@ using UnityEngine.UI;
 
 namespace NuclearTrackAge
 {
+    // The 3D sight has its own target readout. Keep the 2D hooks working on older clients.
+    internal static class PhysicalTargetInfoPatch
+    {
+        internal static void Install(Harmony harmony)
+        {
+            var type = typeof(Aircraft).Assembly.GetType("NuclearOption.PhysicalHUD.PhysicalHMDCenter");
+            if (type == null) return;
+            try
+            {
+                var update = AccessTools.DeclaredMethod(type, "UpdateTargetInfo", System.Type.EmptyTypes);
+                harmony.Patch(update, postfix: new HarmonyMethod(typeof(PhysicalTargetInfoPatch), nameof(AfterUpdate)));
+            }
+            catch (System.Exception error)
+            {
+                Plugin.Instance.Log.LogWarning("Cannot add age to the 3D sight: " + error);
+            }
+        }
+
+        // The game caches its label until the distance changes. Refresh the age even if
+        // the range stays fixed. Never enable a label the game hid or choose a new target.
+        private static void AfterUpdate(Unit ___cachedTarget, TextMeshPro ___targetInfo)
+        {
+            if (___cachedTarget == null || ___targetInfo == null || !___targetInfo.isActiveAndEnabled) return;
+            TrackAgeDiagnostics.Hook("surface hook: 3D HUD target info");
+            ___targetInfo.text = TrackAgeFormatter.ApplyLineAge(___targetInfo.text, ___cachedTarget,
+                showLabel: Plugin.Instance.ShowInHudTargetInfo.Value);
+        }
+    }
+
     internal static class TrackAgeDiagnostics
     {
         private static readonly HashSet<string> Seen = new HashSet<string>();

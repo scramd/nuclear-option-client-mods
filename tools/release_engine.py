@@ -353,9 +353,9 @@ def mod_input_hashes(files, mods):
     return result
 
 
-# Release ZIPs with bundled data are large: NuclearSatelliteMap 0.2.1 is 125 MiB.
-MAX_REFERENCE = 256 * 1024 * 1024
-REFERENCE_TOO_LARGE = 'Published plugin reference exceeds the 256 MiB download limit'
+# NuclearSatelliteMap with all three 5 m maps is about 637 MiB.
+MAX_REFERENCE = 768 * 1024 * 1024
+REFERENCE_TOO_LARGE = 'Published plugin reference exceeds the 768 MiB download limit'
 
 
 def download_reference(url):
@@ -567,13 +567,18 @@ def plan(root, names, packs, *, game_version, output, repo=None, offline=False,
         if latest and version_key(item['version']) <= version_key(latest):
             raise ValueError(f'{item["name"]} {item["version"]} must exceed published {latest}; use bump first')
         item['prerelease'] = prerelease
-        item['notes'] = notes.strip() or f'{release_title(item)} for Nuclear Option {game_version}.'
+        if isinstance(notes, dict) and item['name'] not in notes:
+            raise ValueError(f"Missing release notes for {item['name']}")
+        body = notes[item['name']] if isinstance(notes, dict) else notes
+        item['notes'] = body.strip() or f'{release_title(item)} for Nuclear Option {game_version}.'
     files = collect_source(root, mods, include_untracked=include_untracked)
-    if excluded and 'install-all-mods.sh' in files:
+    if 'install-all-mods.sh' in files:
+        # Private build lists may also include projects awaiting their first release.
+        active = {mod['name'] for mod in mods}
         script = files['install-all-mods.sh'].decode()
-        for name in excluded_names:
-            script = re.sub(r'^\s*"' + re.escape(name) + r'"\s*\n', '', script, flags=re.MULTILINE)
-        files['install-all-mods.sh'] = script.encode()
+        files['install-all-mods.sh'] = re.sub(
+            r'^[ \t]*"(\w+)"[ \t]*\n', lambda m: m[0] if m[1] in active else '', script, flags=re.MULTILINE
+        ).encode()
     directories = mod_directories(root, mods)
     new_source = [p for p, mode in list_source_files(root, True).items()
                   if mode == 'untracked' and is_exportable(p, directories)]
@@ -753,7 +758,7 @@ def write_archive(path, files):
             if name.startswith('/') or '..' in Path(name).parts or '\\' in name:
                 raise ValueError('Unsafe archive member')
             entry = zipfile.ZipInfo(name, date_time=(1980, 1, 1, 0, 0, 0))
-            entry.compress_type = zipfile.ZIP_DEFLATED
+            entry.compress_type = zipfile.ZIP_STORED if name.endswith('.nosat') else zipfile.ZIP_DEFLATED
             entry.external_attr = 0o100644 << 16
             archive.writestr(entry, content)
 
@@ -821,7 +826,7 @@ def prepare(plan_path, *, root=ROOT):
                         payload['licenses/our-mods-LICENSE.txt'] = files['LICENSE']
                         if 'LICENSE-NOTICE.md' in files:
                             payload['licenses/our-mods-LICENSE-NOTICE.md'] = files['LICENSE-NOTICE.md']
-                        payload['LICENSE-SCOPE.txt'] = b'The original-code license in licenses/our-mods-LICENSE.txt applies to the bundled dev.dikka plugins. External plugins are registry references, with their own upstream licenses; their files are not bundled here.\n'
+                        payload['LICENSE-SCOPE.txt'] = b'The original-code license in licenses/our-mods-LICENSE.txt applies to the bundled dev.dikka and com.scramd plugins. External plugins are registry references, with their own upstream licenses; their files are not bundled here.\n'
                     else:
                         payload['LICENSE'] = files['LICENSE']
                         if 'LICENSE-NOTICE.md' in files:
@@ -864,7 +869,8 @@ def manifest(mod, item, asset, value):
     artifacts[item['version']] = artifact
     return dict(old, **{'id': mod['guid'], 'displayName': mod.get('display_name', mod['name']),
             'description': mod['description'], 'tags': mod.get('tags', []), 'authors': ['dikkadev'],
-            'isClientOrServer': 'Client', 'urls': [{'name': 'info', 'url': mod.get('info_url', source)}, {'name': 'source', 'url': source}],
+            'isClientOrServer': 'Client', 'isAiAssisted': old.get('isAiAssisted', 'True'),
+            'urls': [{'name': 'info', 'url': mod.get('info_url', source)}, {'name': 'source', 'url': source}],
             'githubOwner': value['repository'].split('/')[0], 'githubRepoName': value['repository'].split('/')[1],
             'autoUpdateArtifacts': 'True', 'releaseTagPrefix': mod['name'] + '-v', 'releaseAssetName': item['asset'],
             'artifacts': [artifacts[v] for v in sorted(artifacts, key=version_key, reverse=True)]})

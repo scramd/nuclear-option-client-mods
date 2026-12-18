@@ -3,7 +3,7 @@
     <TargetFramework>netstandard2.1</TargetFramework>
     <AssemblyName>NuclearMapPan</AssemblyName>
     <RootNamespace>NuclearMapPan</RootNamespace>
-    <Version>0.1.1</Version>
+    <Version>0.1.2</Version>
     <BepInExPluginGuid>dev.dikka.nuclearmappan</BepInExPluginGuid>
     <BepInExPluginName>NuclearMapPan</BepInExPluginName>
     <Nullable>enable</Nullable>

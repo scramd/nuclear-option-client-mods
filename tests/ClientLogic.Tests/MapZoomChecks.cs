@@ -4,6 +4,61 @@ internal static class MapZoomChecks
 {
     internal static void Run(Action<string, Action> test)
     {
+        test("taxi fits Feldspar 07R from one end and takeoff fits the 10 km ring", () => {
+            foreach (float factor in new[] { 900f / 81920f, 900f / 163840f })
+            {
+                var zoom = new MapZoom();
+                zoom.SelectRange(true, 1.5f, 0, 0, 300, factor);
+                Near(150, zoom.Value * factor * 3500);
+                if (zoom.Value * factor * 3241.425f >= 145) throw new Exception("Runway clipped");
+                zoom.SelectRange(true, 1.5f, .2f, 20, 300, factor);
+                Near(144, zoom.Value * factor * 10000);
+            }
+        });
+        test("manual zoom survives until takeoff or slow rollout", () => {
+            var zoom = new MapZoom();
+            void Update(float speed, float altitude = 0) => zoom.SelectRange(true, 1.5f, altitude, speed, 300, .01f);
+            Update(0);
+            zoom.Value = 6;
+            Update(19);
+            Near(6, zoom.Value);
+            Update(20);
+            Near(1.44f, zoom.Value);
+            zoom.Value = 3;
+            Update(19);
+            Update(200, 500);
+            Update(0, 10);
+            Update(15);
+            Near(3, zoom.Value);
+            Update(14);
+            Near(150f / 35f, zoom.Value);
+            Update(0, 1);
+            Near(1.44f, zoom.Value);
+        });
+        test("air spawn waits for scale and disabling automatic zoom restores the saved setting", () => {
+            var zoom = new MapZoom();
+            zoom.SelectRange(true, 2, 500, 60, 300, 0);
+            Near(MapZoom.Default, zoom.Value);
+            zoom.SelectRange(true, 2, 500, 60, 300, .01f);
+            Near(1.44f, zoom.Value);
+            zoom.SelectRange(false, 2, 500, 60, 300, .01f);
+            Near(2, zoom.Value);
+            zoom.Value = 5;
+            zoom.SelectRange(false, 2, 0, 0, 300, .01f);
+            Near(5, zoom.Value);
+            zoom.SelectRange(false, 3, 0, 0, 300, .01f);
+            Near(3, zoom.Value);
+            zoom.SelectRange(true, 3, 0, 0, 300, .01f);
+            Near(150f / 35f, zoom.Value);
+        });
+        test("minimap starts wider than stock and a held direction changes the chosen scale", () => {
+            Near(1.5f, MapZoom.Starting);
+            Near(2f, MapZoom.Default);
+            float zoom = MapZoom.Starting;
+            for (int i = 0; i < 20; i++) zoom = MapZoom.Step(zoom, false, true, .05f, 1f);
+            Near(.75f, zoom);
+            Near(zoom, MapZoom.Step(zoom, false, false, .05f, 1f));
+        });
         test("map zoom changes only while exactly one direction is held", () => {
             float zoomed = MapZoom.Step(2f, true, false, .05f, 1f);
             if (zoomed <= 2f) throw new Exception("Held zoom-in did not increase zoom");

@@ -1,6 +1,6 @@
 # NuclearSatelliteMap data notice
 
-The files in `maps/` (`heartland-46396.nosat` and `ignus-archipelago-46395.nosat`) contain satellite-style imagery rendered from Nuclear Option game terrain and map data. This imagery is derived game content, owned by Shockfront Studios Pty Ltd under the Nuclear Option EULA. The GPL-3.0-or-later license of the mod code does not apply to these files. Their use and redistribution are subject to the Nuclear Option EULA. Shockfront Studios gave permission to publish this mod with the disclaimer below.
+The files in `maps/` (`heartland-035.nosat`, `ignus-035.nosat` and `inverno-035.nosat`) contain satellite-style imagery rendered from Nuclear Option game terrain and map data. This imagery is derived game content, owned by Shockfront Studios Pty Ltd under the Nuclear Option EULA. The GPL-3.0-or-later license of the mod code does not apply to these files. Their use and redistribution are subject to the Nuclear Option EULA. Shockfront Studios gave permission to publish this mod with the disclaimer below.
 
 NuclearSatelliteMap is a free mod. It requires a legally acquired copy of Nuclear Option.
 

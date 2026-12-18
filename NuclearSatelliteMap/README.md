@@ -8,7 +8,7 @@ The imagery is rendered from the game's own terrain, roads, buildings and trees.
 
 ## Features
 
-- Satellite imagery on the expanded map, the minimized HUD map and NuclearMinimap's cockpit copy
+- Satellite imagery on the expanded map and the HUD minimap
 - Water fully transparent, with a soft coastline
 - Separate opacity for the expanded and minimized map, applied live
 - Optional native map behind the imagery, visible through water and transparency
@@ -19,9 +19,14 @@ The imagery is rendered from the game's own terrain, roads, buildings and trees.
 
 - `Nuclear Option`
 - `BepInEx 5`
+
 ## Installation
 
-The release ZIP includes the map data for Heartland and Ignus (about 127 MiB). Install it with NOMM, or by hand:
+The release ZIP includes Inverno, Heartland and Ignus at 5 m per pixel (about 637 MiB of data). Bridges stay visible over transparent water.
+
+**Modpack users** get the plugin only. Copy the three `.nosat` files from the ZIP's `NuclearSatelliteMap/maps/` folder to `BepInEx/NuclearSatelliteMap/`. Replace older files for those maps.
+
+For a manual installation without a modpack:
 
 1. Install BepInEx for `Nuclear Option`.
 2. Extract the `NuclearSatelliteMap` folder into `BepInEx/plugins/`.
@@ -33,11 +38,12 @@ BepInEx/
       NuclearSatelliteMap.dll
       DATA-NOTICE.md
       maps/
-        heartland-46396.nosat
-        ignus-archipelago-46395.nosat
+        heartland-035.nosat
+        ignus-035.nosat
+        inverno-035.nosat
 ```
 
-The mod also reads `.nosat` files from `BepInEx/NuclearSatelliteMap/`, or from the folder set in `Data Folder`. If you used that folder for an earlier version, delete the old files there.
+A custom `Data Folder` overrides both default locations. With that setting empty, the mod searches `BepInEx/NuclearSatelliteMap/` before the plugin’s `maps/` folder. Remove older copies of the same maps to avoid loading stale imagery.
 
 The map data is derived from Nuclear Option game data and is not covered by the GPL license of the code. See `DATA-NOTICE.md`.
 
@@ -72,26 +78,21 @@ Version 0.1.1 changes the `Expanded Map Opacity` default from 1 to 0.8. An exist
 
 ## Memory
 
-The data files are deflate-compressed: about 103 MiB for Heartland and 24 MiB for Ignus, which is mostly water. When a mission loads its map, a worker thread reads and inflates the file. The main thread then uploads it as BC3 (DXT5) GPU textures with full mip chains.
+The data files are deflate-compressed: about 106 MiB for Heartland, 24 MiB for Ignus and 507 MiB for Inverno. When a mission loads its map, a worker thread reads and inflates the file. The main thread then uploads it as BC3 (DXT5) GPU textures with full mip chains.
 
 | Map | Image | Textures | GPU memory, Full | GPU memory, Half |
 |---|---|---|---|---|
 | Heartland | 16384 x 16384 | 1 | 341 MiB | 85 MiB |
 | Ignus | 32768 x 16384 | 2 (west/east halves) | 683 MiB | 171 MiB |
+| Inverno | 32768 x 32768 | 4 | 1365 MiB | 341 MiB |
 
-GPUs limit one texture to 16384 pixels per side, so larger maps are split into tiles. The tiles' mip levels are cut from one pyramid of the whole map, so the halves meet without a visible seam. The upload can cause a short hitch, normally during mission loading. Only the current map is kept, and later missions on the same map reuse it. Files from older versions (10 m, one texture) still load.
+GPUs limit one texture to 16384 pixels per side, so larger maps are split into tiles. The tiles' mip levels are cut from one pyramid of the whole map, so the tiles meet without a visible seam. The upload can cause a short hitch, normally during mission loading. Only the current map is kept, and later missions on the same map reuse it. Files from older versions (10 m, one texture) still load.
 
-## Producing data
+## Data sources
 
-`tools/build_satellite_data.py` builds the `.nosat` files using local `nuclear-option-map` metadata and terrain geometry. Satellite tiles come from `https://map.scramd.com` by default; no mapwork VM or SSH tunnel is required. Absolute HTTP(S) tile URLs in the local catalog are supported. Override `--tile-origin` to use another tile source:
+The 0.35 files use 1 m renders downsampled to 5 m per pixel. The older `tools/build_satellite_data.py` uses the tile catalog and terrain geometry. That workflow can miss bridges and does not reproduce the bundled images.
 
-```bash
-uv run --script tools/build_satellite_data.py --map all --preview
-```
-
-Water is classified from the game's terrain, road, building and pavement geometry at the game's sea level (Y = 0), with 4x4 supersampling for soft coastlines. Structures in that geometry stay opaque above water; bridges that are not part of it, such as Ignus's long inter-island bridges, become transparent over water. The default is `--scale 4` (5 m per pixel) from source level 6 (4 m per pixel). Output goes to `dist/satellite-maps/`.
-
-The data is derived from game data. Do not commit it. Only the release ZIP carries it: `tools/nomnom-mirrors.toml` pins each file's SHA-256, and the release tool copies the matching files from `dist/satellite-maps/` into `maps/`. After you rebuild the data, update those pins and bump the mod version.
+Keep game-derived data out of source and packs. The release tool checks each file in `dist/satellite-maps/` against the SHA-256 values in `tools/nomnom-mirrors.toml` before adding it to the ZIP. A rebuild requires new pins and a version bump.
 
 ## Local development install
 

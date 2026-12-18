@@ -45,6 +45,15 @@ foreach (var (typeName, methodName) in new[] {
         Require(!method.IsStatic && method.ReturnType.FullName == "System.Void", "Native rotor/propeller start initializer changed.");
     });
 }
+if (gameTypes.TryGetValue("NuclearOption.PhysicalHUD.PhysicalHUDRoot", out var physicalHud))
+    Check("Spectator 3D HUD cockpit check", () => {
+        var update = physicalHud.Methods.Single(m => m.Name == "LateUpdate" && m.Parameters.Count == 0);
+        var read = update.Body.Instructions.Single(i => i.OpCode == Mono.Cecil.Cil.OpCodes.Ldsfld
+            && i.Operand is FieldReference f && f.DeclaringType.Name == "CameraStateManager" && f.Name == "cameraMode");
+        Require(read.Next.OpCode == Mono.Cecil.Cil.OpCodes.Ldc_I4_0 && read.Next.Next.OpCode == Mono.Cecil.Cil.OpCodes.Ceq
+            && Equals(gameTypes["CameraMode"].Fields.Single(f => f.Name == "cockpit").Constant, 0),
+            "The 3D HUD no longer tests cameraMode against cockpit as expected.");
+    });
 // Spectator HUD transpilers rewrite exactly these native local-aircraft reads.
 foreach (var (typeName, methodName, localCall) in new[] {
     ("HUDAppManager", "Start", false), ("MFDAppManager", "Start", false), ("ArtificialHorizon", "Refresh", false),
@@ -67,6 +76,9 @@ Check("Spectator TacScreen target-camera subscription", () => {
 // Input reservation save guards patch the client's Rewired dependency as well.
 using var rewired = ModuleDefinition.ReadModule(Path.Combine(managed, "Rewired_Core.dll"), new ReaderParameters { AssemblyResolver = resolver });
 var rewiredTypes = AllTypes(rewired.Types).ToDictionary(t => t.FullName);
+// NuclearChat patches the network library's client teardown.
+using var mirage = ModuleDefinition.ReadModule(Path.Combine(managed, "Mirage.dll"), new ReaderParameters { AssemblyResolver = resolver });
+var mirageTypes = AllTypes(mirage.Types).ToDictionary(t => t.FullName);
 Check("Minimap/ControllerGestures runtime Rewired UserData accessor", () =>
 {
     var accessor = rewiredTypes["Rewired.ReInput"].Properties.Single(p => p.Name == "UserData");
@@ -121,7 +133,7 @@ foreach (var (name, parameters) in new[] {
             "Texture upload API contract changed.");
     });
 }
-var mods = new[] { "NuclearConnectivity", "NuclearControllerGestures", "NuclearDeathBlackout", "NuclearDelivery", "NuclearLiveFeed", "NuclearMapFocus", "NuclearMapMarkings", "NuclearMapPan", "NuclearMapPlayerNames", "NuclearMapTrails", "NuclearMinimap", "NuclearMfdWeapons", "NuclearNightVision", "NuclearSatelliteMap", "NuclearTargeting", "NuclearSounds", "NuclearSpectator", "NuclearTrackAge", "NuclearUnits" };
+var mods = new[] { "NuclearChat", "NuclearConnectivity", "NuclearControllerGestures", "NuclearDeathBlackout", "NuclearDelivery", "NuclearDualSense", "NuclearHold", "NuclearMapFocus", "NuclearMapMarkings", "NuclearMapPan", "NuclearMapPlayerNames", "NuclearMapTrails", "NuclearMinimap", "NuclearNightVision", "NuclearSatelliteMap", "NuclearTargeting", "NuclearSpectator", "NuclearTrackAge", "NuclearUnits" };
 foreach (var mod in mods)
 {
     // Release snapshots can omit private mods. The build runner passes its exact set.
@@ -130,6 +142,76 @@ foreach (var mod in mods)
     Check(mod + " built assembly", () => Require(File.Exists(dll), $"Build Release first: {dll}"));
     if (!File.Exists(dll)) continue;
     using var plugin = ModuleDefinition.ReadModule(dll, new ReaderParameters { AssemblyResolver = resolver });
+    if (mod == "NuclearMapPan") Check("MapPan expanded map zoom limit", () =>
+    {
+        var controls = gameTypes["DynamicMap"].Methods.Single(m => m.Name == "MapControls");
+        var code = controls.Body.Instructions;
+        int matches = 0;
+        for (int i = 2; i + 4 < code.Count; i++)
+        {
+            if (code[i - 2].Operand is 1f && code[i - 1].Operand is 40f
+                && code[i].Operand is MethodReference clamp
+                && clamp.FullName == "System.Single UnityEngine.Mathf::Clamp(System.Single,System.Single,System.Single)"
+                && code[i + 4].Operand is MethodReference zoom
+                && zoom.FullName == "System.Void DynamicMap::SetZoomLevel(System.Single)") matches++;
+        }
+        Require(matches == 1, $"Expected one expanded map zoom clamp, found {matches}.");
+    });
+    // These optional 0.35 patches are registered by name, outside PatchAll.
+    const string physical = "NuclearOption.PhysicalHUD.";
+    if (gameTypes.ContainsKey(physical + "PhysicalHUDRoot") && mod is "NuclearHold" or "NuclearTrackAge")
+    {
+        void CheckHudHook(string typeName, string methodName, string callback, params string[] arguments)
+        {
+            Check(mod + " 3D " + typeName, () =>
+            {
+                var type = gameTypes[physical + typeName];
+                var method = type.Methods.Single(m => m.Name == methodName &&
+                    m.Parameters.Select(p => p.ParameterType.FullName).SequenceEqual(arguments));
+                Require(!method.IsStatic && method.HasBody, "Expected an instance HUD method.");
+                var patch = mod == "NuclearHold" ? "NuclearHold.PhysicalHud" : "NuclearTrackAge.PhysicalTargetInfoPatch";
+                var postfix = plugin.GetType(patch).Methods.Single(m => m.Name == callback);
+                foreach (var arg in postfix.Parameters)
+                {
+                    var field = Hierarchy(type).SelectMany(t => t.Fields).SingleOrDefault(f => "___" + f.Name == arg.Name);
+                    Require(field?.FieldType.FullName == arg.ParameterType.FullName, $"Missing or incompatible {arg.Name}.");
+                }
+            });
+        }
+        if (mod == "NuclearTrackAge") CheckHudHook("PhysicalHMDCenter", "UpdateTargetInfo", "AfterUpdate");
+        else
+        {
+            CheckHudHook("PhysicalBearing", "Initialize", "OnBearing", "Aircraft");
+            CheckHudHook("PhysicalClimbrateGauge", "Initialize", "OnClimb", "Aircraft");
+            CheckHudHook("PhysicalAltitudeGauge", "Initialize", "OnAltitude", "Aircraft");
+            CheckHudHook("PhysicalHUDCenter", "UpdateFlightInstruments", "OnTape", "Aircraft", "System.Single", "System.Single");
+        }
+    }
+    if (mod == "NuclearUnits" && gameTypes.TryGetValue(physical + "PhysicalHUDRoot", out var hudRoot))
+    {
+        Check("NuclearUnits 3D text timing", () =>
+        {
+            var getter = hudRoot.Properties.Single(p => p.Name == "CanUpdateText").GetMethod;
+            Require(getter.IsStatic && getter.ReturnType.FullName == "System.Boolean", "Expected static bool CanUpdateText.");
+        });
+        foreach (var (gauge, callback) in new[] {
+            ("PhysicalSpeedGauge", "Speed"), ("PhysicalAltitudeGauge", "Altitude"), ("PhysicalClimbrateGauge", "ClimbRate") })
+        {
+            Check("NuclearUnits " + gauge, () =>
+            {
+                var type = gameTypes[physical + gauge];
+                var refresh = type.Methods.Single(m => m.Name == "Refresh" && m.Parameters.Count == 0);
+                Require(!refresh.IsStatic && refresh.HasBody, "Expected an instance Refresh method.");
+                var postfix = plugin.GetType("NuclearUnits.PhysicalHudPatches").Methods.Single(m => m.Name == callback);
+                foreach (var arg in postfix.Parameters)
+                {
+                    Require(arg.Name.StartsWith("___"), $"Expected a Harmony field parameter, got {arg.Name}.");
+                    var field = Hierarchy(type).SelectMany(t => t.Fields).FirstOrDefault(f => f.Name == arg.Name[3..]);
+                    Require(field?.FieldType.FullName == arg.ParameterType.FullName, $"Missing or incompatible {arg.Name}.");
+                }
+            });
+        }
+    }
     if (mod == "NuclearControllerGestures") Check(mod + " standalone input ownership", () =>
     {
         Require(!plugin.AssemblyReferences.Any(reference => mods.Contains(reference.Name) || reference.Name is "NuclearMfdMap" or "NuclearMfd" or "NuclearTacticalTools"), "Controller gestures must not reference another mod DLL.");
@@ -143,7 +225,7 @@ foreach (var mod in mods)
             "Bind keys and buttons with the NuclearOption.Bindings InputBinding (Shared/NuclearBindings), not BepInEx KeyboardShortcut.");
         Require(!plugin.AssemblyReferences.Any(reference => reference.Name == "NuclearBindings"), "The binding helper must be compiled in as source.");
         bool consumer = AllTypes(plugin.Types).Any(t => t.FullName == "NuclearBindings.InputBinding");
-        Require(consumer == (mod is "NuclearMinimap" or "NuclearControllerGestures" or "NuclearMfdWeapons" or "NuclearTargeting" or "NuclearSpectator"),
+        Require(consumer == (mod is "NuclearMinimap" or "NuclearControllerGestures" or "NuclearMfdWeapons" or "NuclearTargeting" or "NuclearSpectator" or "NuclearDualSense" or "NuclearHold" or "NuclearCinema"),
             "Unexpected shared binding consumer set; update this check deliberately when a mod gains or loses bindings.");
         if (!consumer) return;
         // ConfigurationManager discovers the drawer by this exact tag type and field name.
@@ -151,7 +233,7 @@ foreach (var mod in mods)
         Require(tag.Fields.Any(f => f.IsPublic && f.Name == "CustomDrawer" && f.FieldType.FullName == "System.Action`1<BepInEx.Configuration.ConfigEntryBase>"),
             "ConfigurationManager must discover the binding drawer by exact tag type/field names.");
     });
-    if (mod is "NuclearDelivery" or "NuclearMinimap") Check(mod + " standalone MFD consumer", () =>
+    if (mod is "NuclearDelivery" or "NuclearMinimap") Check(mod + " standalone display", () =>
     {
         Require(!plugin.AssemblyReferences.Any(reference => reference.Name is "NuclearMfd" or "NuclearMfdWeapons" or "NuclearTacticalTools" or "NuclearDelivery" or "NuclearMfdMap" or "NuclearMinimap"), "Standalone consumer must compile its MFD helper as source without a runtime mod/helper reference.");
         var bootstrap = AllTypes(plugin.Types).Single(t => t.CustomAttributes.Any(a => a.AttributeType.FullName == "BepInEx.BepInPlugin"));
@@ -162,7 +244,8 @@ foreach (var mod in mods)
                 a.ConstructorArguments.Count == 1 && (string)a.ConstructorArguments[0].Value == "dev.dikka.nuclearmfdmap"),
                 "Renamed minimap must reject the legacy plugin to prevent duplicate input/display patches.");
         }
-        Require(AllTypes(plugin.Types).Any(t => t.FullName == "NuclearMfd.MfdSession"), "Source-only MFD helper was not embedded.");
+        bool usesCockpitScreen = AllTypes(plugin.Types).Any(t => t.FullName == "NuclearMfd.MfdSession");
+        Require(usesCockpitScreen == (mod == "NuclearDelivery"), "Only Delivery should embed the cockpit screen helper.");
     });
     if (mod is "NuclearTargeting" or "NuclearSounds")
     {
@@ -228,6 +311,21 @@ foreach (var mod in mods)
         var dispatchKey = warningType.Fields.Single(f => f.Name == "ArmSeeker").Constant as string;
         Require(dispatchKey == returnedNames[0], $"Anti-radiation dispatch key {dispatchKey} differs from the game's {returnedNames[0]}; its custom callout would never be selected.");
     });
+    // HapticsController patches Rewired's DualSense HID report builder through harmony.Patch, which the
+    // declarative checks above never see. Mirror its runtime selection and the NativeBuffer members it reads.
+    if (mod == "NuclearDualSense") Check(mod + " Rewired DualSense HID report builder", () =>
+    {
+        using var windows = ModuleDefinition.ReadModule(Path.Combine(managed, "Rewired_Windows.dll"), new ReaderParameters { AssemblyResolver = resolver });
+        var driver = AllTypes(windows.Types).SingleOrDefault(t => t.FullName == "Rewired.HID.Drivers.DualSenseDriver");
+        Require(driver != null, "Rewired.HID.Drivers.DualSenseDriver missing from Rewired_Windows.");
+        var builders = driver!.Methods.Where(m => !m.IsStatic && !m.IsPublic && m.ReturnType.FullName == "System.Void" && m.Parameters.Count == 2
+            && m.Parameters[0].ParameterType.Name == "NativeBuffer" && m.Parameters[1].ParameterType.FullName == "System.Int32").ToArray();
+        Require(builders.Length == 1, $"Expected exactly one non-public (NativeBuffer, int) report builder; found {builders.Length}. The mod would skip the HapticsSelect mask.");
+        var buffer = builders[0].Parameters[0].ParameterType.Resolve();
+        Require(buffer != null, "NativeBuffer type did not resolve.");
+        Require(buffer!.Properties.Any(p => p.Name == "Pointer" && p.PropertyType.FullName == "System.IntPtr"), "NativeBuffer.Pointer (IntPtr) missing.");
+        Require(buffer.Properties.Any(p => p.Name == "Length" && p.PropertyType.FullName == "System.Int32"), "NativeBuffer.Length (int) missing.");
+    });
     int before = patches;
     foreach (var owner in AllTypes(plugin.Types))
     {
@@ -289,7 +387,7 @@ foreach (var mod in mods)
                 methodName = "GetAllMapSaveData"; parameterTypes = new[] { "System.Boolean" }; selectNonGeneric = true;
             }
             Require(target != null, "Missing target type; unsupported dynamic TargetMethod/TargetMethods.");
-            var targetTypes = target!.Scope.Name == "Rewired_Core" ? rewiredTypes : gameTypes;
+            var targetTypes = target!.Scope.Name switch { "Rewired_Core" => rewiredTypes, "Mirage" => mirageTypes, _ => gameTypes };
             Require(targetTypes.TryGetValue(target.FullName, out var type), $"Target type missing: {target.FullName}");
             Require(methodType is >= 0 and <= 4, $"Unsupported MethodType {methodType}.");
             string name = methodType switch { 1 => "get_" + methodName, 2 => "set_" + methodName, 3 => ".ctor", 4 => ".cctor", _ => methodName ?? "" };

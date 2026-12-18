@@ -30,6 +30,7 @@ namespace NuclearSpectator
             {
                 harmony = new Harmony(MyPluginInfo.PLUGIN_GUID);
                 harmony.PatchAll(typeof(Plugin).Assembly);
+                PhysicalHud.Install(harmony);
             }
             catch (Exception error)
             {
@@ -111,14 +112,6 @@ namespace NuclearSpectator
         internal ConfigEntry<bool> KeepCockpitView { get; private set; } = null!;
 
         internal ConfigEntry<bool> StartInCockpit { get; private set; } = null!;
-        internal ConfigEntry<bool> FollowNearest { get; private set; } = null!;
-        internal InputBinding ToggleFollowNearest { get; private set; } = null!;
-        internal ConfigEntry<float> FollowNearestDelay { get; private set; } = null!;
-        internal ConfigEntry<bool> ShowFollowNearestStatus { get; private set; } = null!;
-
-        // When Follow Nearest When Lost was last switched off (unscaled time).
-        internal float FollowNearestOffTime { get; private set; } = float.NegativeInfinity;
-
         // Changes whenever a cockpit setting changes, so the current cockpit is rebuilt.
         internal int CockpitVersion { get; private set; }
 
@@ -153,7 +146,7 @@ namespace NuclearSpectator
             AnimateControls = Config.Bind(cockpit, "Animate Stick And Throttle", true,
                 "In the cockpit view of an aircraft you spectate, move the cockpit stick and throttle with the pilot's inputs.");
             ShowTargetCamera = Config.Bind(cockpit, "Show Target Camera", true,
-                "On the cockpit screens of an aircraft you spectate, show a target camera aimed at the pilot's first selected target. The game's target information overlay is not shown. Not used with NuclearMinimap installed: its cockpit map takes that screen area the whole time you spectate.");
+                "On the cockpit screens of an aircraft you spectate, show a target camera aimed at the pilot's first selected target. The game's target information overlay is not shown. Older versions of NuclearMinimap can use this screen for the cockpit map instead.");
             HideEmptyHud = Config.Bind(cockpit, "Hide Empty HUD", true,
                 "While you have no aircraft of your own, never show the HUD with placeholder text (for example after closing the map in a cockpit view). The real HUD of a spectated aircraft still shows.");
 
@@ -196,32 +189,12 @@ namespace NuclearSpectator
             PreviousAircraft = InputBinding.Bind(Config, log, cycling, "Previous Aircraft", "",
                 "While you have no aircraft of your own, follow the previous aircraft. Unbound by default.", allowFullMap: true);
             IncludeAi = Config.Bind(cycling, "Include AI Aircraft", false,
-                "Also cycle through AI aircraft, after the player aircraft. Also lets Follow Nearest When Lost pick AI aircraft.");
+                "Also cycle through AI aircraft, after the player aircraft.");
             KeepCockpitView = Config.Bind(cycling, "Keep Cockpit View", true,
                 "When you switch aircraft from the cockpit view (aircraft keys, map, scoreboard), stay in the cockpit view of the next aircraft.");
 
             StartInCockpit = Config.Bind(following, "Start In Cockpit View", true,
                 "When you start following an aircraft while you have no aircraft of your own (from the map, the scoreboard, the game's spectate controls or the aircraft keys), show its cockpit view instead of the outside view. Switching from the outside view of one aircraft to another stays outside.");
-            FollowNearest = Config.Bind(following, "Follow Nearest When Lost", false,
-                "When the aircraft you follow is destroyed, its pilot dies or ejects, or it leaves the game, follow the aircraft nearest to it, of any team. Off by default. An outside view stays outside; a cockpit view stays in the cockpit while Keep Cockpit View is on. Menus delay it; the spawn menu or another follow choice during the delay cancels it. Include AI Aircraft decides whether AI aircraft count. Enemy aircraft your team does not track are skipped, because the game's camera cannot follow them.");
-            // 0.1.8-0.1.13 had it on by default; the user turned that off on 2026-11-14.
-            if (revision.Value < 2)
-            {
-                FollowNearest.Value = false;
-                revision.Value = 2;
-            }
-            // Switching off by F1 or the binding; the info panel confirms it for a moment.
-            FollowNearest.SettingChanged += (sender, args) =>
-            {
-                if (!FollowNearest.Value) FollowNearestOffTime = Time.unscaledTime;
-            };
-            ToggleFollowNearest = InputBinding.Bind(Config, log, following, "Toggle Follow Nearest", "",
-                "Switch Follow Nearest When Lost on or off. Unbound by default.", allowFullMap: true);
-            FollowNearestDelay = Config.Bind(following, "Follow Nearest Delay", 2f,
-                new ConfigDescription("Seconds to keep watching the place where the aircraft was lost before following the nearest one.", new AcceptableValueRange<float>(0f, 10f)));
-            ShowFollowNearestStatus = Config.Bind(following, "Show Follow Nearest Status", true,
-                "While you follow an aircraft without one of your own and Follow Nearest When Lost is on, show a line that says so, at the info panel position (also in the cockpit view). After you switch it off, the line says off for 3 seconds. Hide All UI hides it only in its hide-everything step.");
-
             Enabled.SettingChanged += OnCockpitSettingChanged;
             ShowHud.SettingChanged += OnCockpitSettingChanged;
             ShowScreens.SettingChanged += OnCockpitSettingChanged;

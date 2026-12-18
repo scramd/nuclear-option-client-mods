@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using HarmonyLib;
+using NuclearOption.PhysicalHUD;
 using UnityEngine;
 
 namespace NuclearTargeting
@@ -8,30 +9,46 @@ namespace NuclearTargeting
     [HarmonyPatch(typeof(CombatHUD), "TargetSelect")]
     internal static class AlternativeTargetingPatch
     {
+        private delegate float AssessPriority(CombatHUD hud, Unit unit, Vector3 designator, Vector2 screen);
+        private static AssessPriority? assessPriority;
+
+        private static bool Prepare()
+        {
+            var method = AccessTools.Method(typeof(CombatHUD), "AssessUnitPriority",
+                new[] { typeof(Unit), typeof(Vector3), typeof(Vector2) });
+            if (method == null || method.ReturnType != typeof(float))
+            {
+                Plugin.Instance.WarnStockSelection();
+                return false;
+            }
+            assessPriority = (AssessPriority)method.CreateDelegate(typeof(AssessPriority));
+            return true;
+        }
+
         private static bool Prefix(CombatHUD __instance, bool paint)
         {
-            if (!Plugin.Instance.EnableAlternativeTargeting.Value)
+            if (!Plugin.Instance.EnableAlternativeTargeting.Value || __instance.aircraft == null ||
+                __instance.targetDesignator == null || BootHandler.IsBooting || TargetListSelector.i == null)
             {
                 return true;
             }
 
-            var markers = Traverse.Create(__instance).Field("markers").GetValue<List<HUDUnitMarker>>();
-            var eligibleTargets = markers
-                .Where(marker => marker != null && marker.unit != null && marker.image != null && marker.image.enabled
-                    && !TargetListSelector.i.CheckExclusions(marker.unit)
-                    && FastMath.Distance(__instance.targetDesignator.gameObject.transform.position, marker.image.transform.position) < Plugin.Instance.TargetSelectionThreshold.Value)
-                .ToList();
+            // CombatHUD also calls TargetSelect(false) on the release after a paint.
+            // Use the same threshold as its timed press so only a real tap applies the cap.
+            if (!paint && GameManager.playerInput != null &&
+                GameManager.playerInput.GetButtonTimedPressUp("Select", PlayerSettings.pressDelay))
+                return false;
 
+            var eligibleTargets = FindTargets(__instance);
+            if (eligibleTargets == null) return true;
             if (eligibleTargets.Count == 0)
             {
                 return false;
             }
 
-            var weaponStation = Traverse.Create(__instance).Field("currentWeaponStation").GetValue<WeaponStation>();
-            eligibleTargets.Sort((a, b) => b.AssessPriority(__instance.aircraft, __instance.targetDesignator.gameObject, weaponStation)
-                .CompareTo(a.AssessPriority(__instance.aircraft, __instance.targetDesignator.gameObject, weaponStation)));
+            eligibleTargets.Sort((a, b) => b.priority.CompareTo(a.priority));
 
-            var targetList = Traverse.Create(__instance).Field("targetList").GetValue<List<Unit>>();
+            var targetList = __instance.GetTargetList();
             CleanupTargetList(targetList);
             var currentTargetIndex = -1;
             Unit? originalTarget = null;
@@ -54,9 +71,62 @@ namespace NuclearTargeting
             return false;
         }
 
+        // Follow CombatHUD.TargetSelect's marker sources and ranking. Keep already selected
+        // units eligible here so the tap buffer can refresh one or cycle past it.
+        private static List<(Unit unit, float priority)>? FindTargets(CombatHUD hud)
+        {
+            var candidates = new List<(Unit, float)>();
+            var aim = hud.targetDesignator.transform.position;
+            var radius = Plugin.Instance.TargetSelectionThreshold.Value;
+
+            void Consider(Unit unit, Vector3 point)
+            {
+                if (!FastMath.InRange(aim, point, radius) || TargetListSelector.i.CheckExclusions(unit)) return;
+                candidates.Add((unit, assessPriority!(hud, unit, aim, point)));
+            }
+
+            if (hud.drawUnitMarkers)
+            {
+                var markers = Traverse.Create(hud).Field("markers").GetValue<List<HUDUnitMarker>>();
+                if (markers == null) return null;
+                foreach (var marker in markers)
+                    if (marker != null && marker.unit != null && marker.image != null && marker.image.enabled)
+                        Consider(marker.unit, marker.image.transform.position);
+                return candidates;
+            }
+
+            var manager = PhysicalHUDMarkerManager.i;
+            if (manager != null && manager.ActiveMarkerCount > 0)
+            {
+                var markers = manager.ActiveMarkers;
+                for (int i = 0; i < markers.Length; ++i)
+                {
+                    var marker = markers[i];
+                    if (UnitRegistry.TryGetUnit(new PersistentID { Id = marker.persistentId }, out Unit unit)
+                        && unit != null && !unit.disabled && unit != hud.aircraft)
+                        Consider(unit, marker.screenPos);
+                }
+            }
+            if (candidates.Count != 0) return candidates;
+
+            // Stock fallback when the physical HUD has no candidate. Use last known
+            // positions for stale tracks, never the hidden unit's live position.
+            var hq = hud.aircraft.NetworkHQ;
+            var camera = CameraStateManager.i != null ? CameraStateManager.i.mainCamera : Camera.main;
+            if (hq == null || camera == null) return null;
+            foreach (var track in hq.trackingDatabase.Values)
+            {
+                if (!track.TryGetUnit(out var unit) || unit == null || unit.disabled || unit == hud.aircraft) continue;
+                var position = track.Observed() ? unit.GlobalPosition() : track.lastKnownPosition;
+                var screen = camera.WorldToScreenPoint(position.ToLocalPosition());
+                if (screen.z > 0f) Consider(unit, screen);
+            }
+            return candidates;
+        }
+
         private static void AddTarget(CombatHUD hud, Unit target)
         {
-            var targetList = Traverse.Create(hud).Field("targetList").GetValue<List<Unit>>();
+            var targetList = hud.GetTargetList();
             CleanupTargetList(targetList);
             var previousCount = targetList.Count;
             if (targetList.Contains(target))
@@ -66,7 +136,7 @@ namespace NuclearTargeting
 
             hud.SelectUnit(target);
 
-            var currentCount = Traverse.Create(hud).Field("targetList").GetValue<List<Unit>>().Count;
+            var currentCount = hud.GetTargetList().Count;
             if (currentCount != previousCount)
             {
                 Plugin.NotifyTargetSelectionAdded(previousCount, currentCount);
@@ -75,7 +145,7 @@ namespace NuclearTargeting
 
         private static void ApplyTap(CombatHUD hud, Unit target)
         {
-            var targetList = Traverse.Create(hud).Field("targetList").GetValue<List<Unit>>();
+            var targetList = hud.GetTargetList();
             var plan = TapTargetBuffer.Plan(targetList, target, Plugin.Instance.GetTapTargetCap(hud.aircraft));
             // Use native deselection so markers, map icons and weapon targets stay in sync.
             foreach (var removed in targetList.Where(unit => !plan.Contains(unit)).Reverse().ToArray())
@@ -117,7 +187,7 @@ namespace NuclearTargeting
             }
         }
 
-        private static int GetNextTargetIndex(List<HUDUnitMarker> eligibleTargets, List<Unit> targetList, int currentTargetIndex, bool paint)
+        private static int GetNextTargetIndex(List<(Unit unit, float priority)> eligibleTargets, List<Unit> targetList, int currentTargetIndex, bool paint)
         {
             if (Plugin.Instance.NextTargetOrder.Value)
             {

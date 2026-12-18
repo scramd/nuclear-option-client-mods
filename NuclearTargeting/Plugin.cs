@@ -71,6 +71,9 @@ namespace NuclearTargeting
         internal static void NotifyTargetSelectionAdded(int previousCount, int currentCount)
             => TargetSelectionAdded?.Invoke(previousCount, currentCount);
 
+        internal void WarnStockSelection()
+            => Logger.LogWarning("HUD priority lookup unavailable. Using stock target selection.");
+
         private void BindConfig()
         {
             // Snapshot old settings before any Bind can save the new schema.

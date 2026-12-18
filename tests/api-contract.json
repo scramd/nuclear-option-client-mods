@@ -351,6 +351,46 @@
       "type": "VirtualMFD",
       "name": "speed",
       "fieldType": "TMPro.TextMeshProUGUI"
+    },
+    {
+      "type": "PilotPlayerState",
+      "name": "pilotStrength",
+      "fieldType": "System.Single"
+    },
+    {
+      "type": "Bearing",
+      "name": "bearing",
+      "fieldType": "TMPro.TextMeshProUGUI"
+    },
+    {
+      "type": "FlightHud",
+      "name": "compass",
+      "fieldType": "UnityEngine.UI.RawImage"
+    },
+    {
+      "type": "ControlsFilter/FlyByWire",
+      "name": "gLimitPositive",
+      "fieldType": "System.Single"
+    },
+    {
+      "type": "ControlsFilter/FlyByWire",
+      "name": "maxRollAngularVel",
+      "fieldType": "System.Single"
+    },
+    {
+      "type": "HeloControlsFilter",
+      "name": "heloFlyByWire",
+      "fieldType": "HeloControlsFilter/HeloFlyByWire"
+    },
+    {
+      "type": "HeloControlsFilter/HeloFlyByWire",
+      "name": "gLimit",
+      "fieldType": "System.Single"
+    },
+    {
+      "type": "HeloControlsFilter/HeloFlyByWire",
+      "name": "maxAngularVel",
+      "fieldType": "UnityEngine.Vector3"
     }
   ]
 }

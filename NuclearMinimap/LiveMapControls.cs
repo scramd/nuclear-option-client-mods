@@ -8,20 +8,22 @@ namespace NuclearMinimap
     {
         private DynamicMap? controlled;
         private Aircraft? aircraft;
-        private float originalZoom = MapZoom.Default, desiredZoom = MapZoom.Default;
+        private float originalZoom = MapZoom.Default;
+        private MapZoom zoom = new MapZoom();
         private MapOrientation? lastOrientation;
 
-        // The aircraft you watch from its cockpit while you have none, set by the plugin.
-        internal Aircraft? Spectated;
-
-        private Aircraft? ControlledAircraft()
+        internal static Aircraft? ControlledAircraft()
         {
             var hud = SceneSingleton<CombatHUD>.i;
             var value = hud != null ? hud.aircraft : null;
             if (value != null && !value.disabled && !value.HasEjected()) return value;
-            return Spectated != null && !Spectated.disabled ? Spectated : null;
+            // A spectator can still use the HUD map in the followed aircraft's cockpit.
+            if (GameManager.GetLocalAircraft(out var own) && !own.disabled) return null;
+            var camera = SceneSingleton<CameraStateManager>.i;
+            if (camera == null || camera.currentState == null || camera.currentState != camera.cockpitState) return null;
+            return camera.followingUnit is Aircraft followed && followed != null && !followed.disabled ? followed : null;
         }
-        internal void Update(DynamicMap map, MapOrientation orientation, bool inHeld, bool outHeld, float speed)
+        internal void Update(DynamicMap map, MapOrientation orientation, bool automaticZoom, float startingZoom, bool inHeld, bool outHeld, float speed)
         {
             var current = ControlledAircraft();
             if (current == null) { Restore(); return; }
@@ -31,12 +33,13 @@ namespace NuclearMinimap
                 map.onMapMaximized += OnMapMaximized;
                 // Expanded-map zoom belongs to the native map. A later Minimize resets it to 2.
                 originalZoom = DynamicMap.mapMaximized ? MapZoom.Default : map.GetZoomLevel();
-                desiredZoom = MapZoom.Step(originalZoom, false, false, 0, 1);
                 lastOrientation = null;
+                zoom = new MapZoom();
             }
             if (DynamicMap.mapMaximized || !map.isActiveAndEnabled || CameraStateManager.cameraMode != CameraMode.cockpit) return;
-            desiredZoom = MapZoom.Step(desiredZoom, inHeld, outHeld, Time.unscaledDeltaTime, speed);
-            if (!Mathf.Approximately(map.GetZoomLevel(), desiredZoom)) map.SetZoomLevel(desiredZoom);
+            zoom.SelectRange(automaticZoom, startingZoom, current.radarAlt, current.speed, map.mapScaleMinimized, map.mapDisplayFactor);
+            zoom.Value = MapZoom.Step(zoom.Value, inHeld, outHeld, Time.unscaledDeltaTime, speed);
+            if (!Mathf.Approximately(map.GetZoomLevel(), zoom.Value)) map.SetZoomLevel(zoom.Value);
             // Native UpdateIcons runs before CenterMinimizedMap: establish orientation/scale first.
             ApplyPose(map, orientation);
             if (!lastOrientation.HasValue || lastOrientation.Value != orientation) RefreshIcons(map);

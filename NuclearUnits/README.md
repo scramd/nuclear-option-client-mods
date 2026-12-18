@@ -18,6 +18,13 @@ The goal is simple: if you want one speed readout in `kts`, another in `mph`, al
 
 ## Current HUD Coverage
 
+On 0.35 the 3D HUD uses the existing **Speed Gauge**, **Altitude HUD** and
+**Climb Rate HUD** settings. The reading in `R[...]` is height above terrain.
+The other altitude is height above sea level. **Dual Speed HUD** adds a second
+line only when its reading differs from the primary speed. The speed pair sits
+slightly higher to leave room for the angle of attack. Turning the second line
+off restores the original position. Warning thresholds stay the same.
+
 The current version supports separate configuration for these readouts:
 
 - `Altitude HUD`
