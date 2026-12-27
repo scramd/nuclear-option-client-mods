@@ -58,7 +58,8 @@ Installing or launching a game requires an explicit request. Use a separate test
 | Connectivity | Locally credited air kill, remote kill, optional ground/ship kill, pilot loss/ejection, former-aircraft loss after transfer; one appropriate marker, no startup/log exception if Timeline unavailable |
 
 | Chat | Open history, expand a group, reconnect and change maps. Check that existing players do not generate false joins. |
-| Hold | Bind Toggle Hold. Try single and double taps, adjust targets and take over with a large input. |
+| Hold | Bind Toggle Altitude Hold and Toggle Vector Hold to different HOTAS buttons. Check immediate engagement, direct switching, repeat to disengage and cancellation of a pending shared tap. Check both with Double Tap Window at zero. Restore the window and bind Toggle Hold. Try single and double taps, adjust targets and take over with a large input. Bind Toggle Terrain Follow. Check 20 m over water, a rising and falling slope, height steps and takeover. Check low level flight without a climb on a clear path, a bank near a ridge, and Hammerhead pitch after an altitude step. Verify throttle stays manual. |
+| Hold RTB | Engage close to the runway. Check that the classic and 3D HUDs show `RTB ALIGN <Airbase> <Rwy>` clear of the bearing and the cockpit tab shows `ALIGN`. Expect one outbound message naming the runway and no extra tone. Cycle runways with Next Runway while outbound and check the new airbase/runway appears. Check that the destination with distance and `RTB` tab return on final. Miss the intercept and check for one new outbound message. Engage on an established final and check there is no alignment message. Turn off Show Messages and check the labels still work. |
 | DualSense | Check touchpad click, pan and pinch on USB, and trigger release on pause. |
 | MapFocus | Zoom and drag the map in flyby view. Check camera input returns when you close the map. |
 | Minimap | Check taxi, takeoff and manual zoom as described below. |
@@ -102,7 +103,7 @@ Engagement markers: select two or more targets and fire one guided missile at on
 
 ### HUD minimap on 0.35
 
-With Automatic Zoom on, taxi to one end of Feldspar 07R and check the far end fits. Accelerate through 72 km/h and check the full 10 km ring fits with MapMarkings on. Zoom manually, open and close the expanded map and check that the manual zoom stays. On landing, slow below 54 km/h and check the taxi view returns. A vertical takeoff or airborne spawn should also give the wide view.
+With Automatic Zoom on, taxi and check the minimap shows a 2.5 km radius around the aircraft. Accelerate through 108 km/h and check the full 10 km ring fits with MapMarkings on. Zoom manually, open and close the expanded map and check that the manual zoom stays. On landing, slow below 54 km/h and check the taxi view returns. Set Display / Zoom Out Speed (m/s) to 20 and repeat at 72 km/h. A vertical takeoff or airborne spawn should also give the wide view.
 
 Turn Automatic Zoom off. Check the default 1.5 zoom, then change Starting Zoom to 2 for the stock view. Check the starting scale resets after a respawn. Turn in both NorthUp and HeadingUp modes. Verify that icons stay aligned, Delivery counters remain visible, and the cockpit radar and camera feeds stay under game control.
 

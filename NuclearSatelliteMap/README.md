@@ -92,7 +92,7 @@ GPUs limit one texture to 16384 pixels per side, so larger maps are split into t
 
 The 0.35 files use 1 m renders downsampled to 5 m per pixel. The older `tools/build_satellite_data.py` uses the tile catalog and terrain geometry. That workflow can miss bridges and does not reproduce the bundled images.
 
-Keep game-derived data out of source and packs. The release tool checks each file in `dist/satellite-maps/` against the SHA-256 values in `tools/nomnom-mirrors.toml` before adding it to the ZIP. A rebuild requires new pins and a version bump.
+Keep game-derived data out of source and packs. The release tool checks each file in `dist/satellite-maps/v2/` against the SHA-256 values in `tools/nomnom-mirrors.toml` before adding it to the ZIP. A rebuild requires new pins and a version bump.
 
 ## Local development install
 

@@ -43,7 +43,7 @@ namespace NuclearHold
         internal static float ClimbGain = 1f;      // vertical acceleration (m/s2) per m/s of climb-rate error
         // Lowest load factor the hold pushes to (user decision). The game's pilot model takes the
         // absolute value of g, so negative g costs nothing more than positive g.
-        internal static float MinG = -0.7f;
+        internal static float MinG => Hold.Following ? -.85f : -.7f;
         internal static float FeedForwardShare = 0.85f; // share of the modelled stick given at once (the model is up to 20% off)
         internal static float IntegralBand = 0.5f; // g of error the integral counts at most
         // Steepest climb or descent path in degrees that the hold flies itself. (Switching on has
@@ -201,6 +201,9 @@ namespace NuclearHold
             // roller it rocked to 55 degrees of bank each way for 20 s after switch-on in a turn.)
             headingGain = Mathf.Lerp(SlowHeadingGain, HeadingGain, agility) * Mathf.Min(1f, rollRateLimit / SlowRollRate);
             pitchKp = helo ? HeloPitchKp : Mathf.Lerp(SlowPitchKp, PitchKp, agility);
+            // The Hammerhead oscillates under the upstream pitch loop. Reduce only
+            // immediate feedback, retaining feed-forward and the aircraft's own g limit.
+            pitchKp *= profile.PitchScale;
             pitchKi = Mathf.Lerp(SlowPitchKi, PitchKi, agility);
             altitudeGain = Mathf.Lerp(SlowAltitudeGain, AltitudeGain, agility);
             climbGain = Mathf.Lerp(SlowClimbGain, ClimbGain, agility);
@@ -293,10 +296,12 @@ namespace NuclearHold
 
             // Altitude -> climb rate -> vertical acceleration. With little speed margin the hold
             // does not climb: it trades height for speed instead of stalling (and then gives up, see below).
-            bool pullUp = Terrain.Update(aircraft, settings, Altitude, Bank, rollRateLimit, GBudget, dt);
+            // For a first-order climb response, height gain = climb gain / 4
+            // gives a critically damped capture. Slope feed-forward remains independent.
+            bool pullUp = Terrain.Update(aircraft, settings, Altitude, Bank, rollRateLimit, GBudget, climbGain * .25f, dt);
             float targetAltitude = Hold.TargetAltitude;
             float climbLimit = speed * Mathf.Sin(pathAngle * Mathf.Deg2Rad);
-            if (!Hold.AvoidingTerrain && !Hold.VectorMode)
+            if (!Hold.AvoidingTerrain && !Hold.VectorMode && !Hold.Following)
                 climbLimit = Mathf.Min(settings.ClimbRateLimit.Value, climbLimit);
             float climbAuthority = Mathf.Clamp01((liftG - 1.2f) / 0.8f);
             // Far from the target the climb rate follows the braking curve: no faster than the hold
@@ -308,8 +313,10 @@ namespace NuclearHold
             float brake = BrakeShare * Gravity * (altitudeError > 0f ? push : pull);
             float approach = Mathf.Min(altitudeGain * Mathf.Abs(altitudeError), Mathf.Sqrt(2f * brake * Mathf.Abs(altitudeError)));
             ClimbTarget = Mathf.Clamp(Mathf.Sign(altitudeError) * approach, -climbLimit, climbLimit * climbAuthority);
-            var ground = Hold.VectorMode ? aircraft.cockpit.rb.velocity : velocity;
-            Hold.Heading = Hold.VectorMode && FlightGuidance.Angles(ground.x, ground.y, ground.z, out float track, out _)
+            if (Hold.Route != null && !Hold.AvoidingTerrain)
+                ClimbTarget = Mathf.Max(-climbLimit, ClimbTarget - Hold.Route.Sink);
+            var ground = Hold.VectorMode || Hold.Route != null ? aircraft.cockpit.rb.velocity : velocity;
+            Hold.Heading = (Hold.VectorMode || Hold.Route != null) && FlightGuidance.Angles(ground.x, ground.y, ground.z, out float track, out _)
                 ? track : Heading;
             bool vector = Hold.VectorMode && !Hold.AvoidingTerrain;
             if (vector)
@@ -317,6 +324,8 @@ namespace NuclearHold
                 float vertical = FlightGuidance.VerticalSpeed(FlightGuidance.Horizontal(ground.x, ground.z), Hold.TargetElevation);
                 ClimbTarget = Mathf.Min(vertical, climbLimit * climbAuthority);
             }
+            if (Hold.Following)
+                ClimbTarget = Mathf.Clamp(Terrain.FollowRate, -climbLimit, climbLimit * climbAuthority);
             if (pullUp) ClimbTarget = Mathf.Max(ClimbTarget, climbLimit * climbAuthority);
             float wantAccel = Mathf.Clamp(climbGain * (ClimbTarget - ClimbRate), -push * Gravity, pull * Gravity);
 
@@ -373,7 +382,7 @@ namespace NuclearHold
             bool hasCourse = HorizontalSpeed > 20f;
             float slip = hasCourse ? Mathf.DeltaAngle(Course, Heading) : 0f;
             slipSlow = initialize ? slip : slipSlow + Mathf.DeltaAngle(slipSlow, slip) * dt / (SlipFilter + dt);
-            float steeringHeading = Hold.VectorMode ? Hold.Heading : hasCourse ? Course + slipSlow : Heading;
+            float steeringHeading = Hold.VectorMode || Hold.Route != null ? Hold.Heading : hasCourse ? Course + slipSlow : Heading;
             float headingError = Mathf.DeltaAngle(steeringHeading, targetHeading);
             float levelG = 1f + Mathf.Max(wantAccel, 0f) / Gravity;
             float bankCeiling = Mathf.Min(MaxBank, Mathf.Acos(Mathf.Clamp01(levelG / (TurnShare * GBudget))) * Mathf.Rad2Deg);
@@ -450,9 +459,11 @@ namespace NuclearHold
         {
             internal readonly PidGains Roll, RollRate;
 
-            private Profile(PidGains roll, PidGains rollRate)
+            internal readonly float PitchScale;
+
+            private Profile(PidGains roll, PidGains rollRate, float pitchScale)
             {
-                Roll = roll; RollRate = rollRate;
+                Roll = roll; RollRate = rollRate; PitchScale = pitchScale;
             }
 
             private static readonly PidGains DefaultRoll = new PidGains(5f, 0f, 0.2f);
@@ -468,7 +479,7 @@ namespace NuclearHold
                     case "smallfighter1":
                     case "quadvtol1": rollRate = rollRate.WithKp(0.002f); break;
                 }
-                return new Profile(DefaultRoll, rollRate);
+                return new Profile(DefaultRoll, rollRate, FlightGuidance.PitchScale(jsonKey));
             }
         }
     }

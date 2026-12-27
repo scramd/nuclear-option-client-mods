@@ -11,6 +11,7 @@ namespace NuclearMinimap
     internal sealed class MapZoom
     {
         internal const float Default = 2f;
+        internal const float DefaultSwitchSpeed = 30f;
         internal const float Starting = 1.5f;
         internal const float Minimum = .125f;
         internal const float Maximum = 64f;
@@ -20,7 +21,7 @@ namespace NuclearMinimap
         internal float Value = Default;
 
         internal void SelectRange(bool automatic, float startingZoom, float radarAlt, float speed,
-            float mapWidth, float unitsPerMeter)
+            float mapWidth, float unitsPerMeter, float switchSpeed = DefaultSwitchSpeed)
         {
             if (!automatic)
             {
@@ -31,12 +32,13 @@ namespace NuclearMinimap
             }
 
             // Same ground cutoff as Aircraft.CheckRadarAlt. Leave a gap for braking on rollout.
-            bool onTaxi = radarAlt <= .2f && speed < (taxi == false ? 15f : 20f);
+            float returnSpeed = Math.Min(15f, switchSpeed * .75f);
+            bool onTaxi = radarAlt <= .2f && speed < (taxi == false ? returnSpeed : switchSpeed);
             if (taxi == onTaxi || mapWidth <= 0f || unitsPerMeter <= 0f) return;
             taxi = onTaxi;
-            // Ownship is centered, so the entire runway must fit in half the map.
+            // Ownship is centered; show 2.5 km in each direction while taxiing.
             // Keep the 10 km ring just inside the soft edge of the HUD mask.
-            Value = mapWidth * (onTaxi ? .5f / 3500f : .48f / 10000f) / unitsPerMeter;
+            Value = mapWidth * (onTaxi ? .5f / 2500f : .48f / 10000f) / unitsPerMeter;
         }
 
         internal static float Step(float current, bool inHeld, bool outHeld,

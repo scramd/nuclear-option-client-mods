@@ -11,8 +11,14 @@
     {
       "name": "NuclearHold",
       "id": "com.scramd.nuclearhold",
-      "version": "0.4.0",
-      "inputHash": "608d18fcc8ef101055c096075ea030fa30363d51703159c0b788abe169eeee1f"
+      "version": "0.5.0",
+      "inputHash": "b4947a606f28d376a304e7aba77a1e5879ba1451d4216fc2e58c17330cf37f5b"
+    },
+    {
+      "name": "NuclearInfantry",
+      "id": "com.scramd.nuclearinfantry",
+      "version": "0.1.1",
+      "inputHash": "7d806cf971a27e214e4084be66ff17aaae0e410403928a96defbef6e577678bc"
     },
     {
       "name": "NuclearConnectivity",
@@ -23,8 +29,8 @@
     {
       "name": "NuclearControllerGestures",
       "id": "dev.dikka.nuclearcontrollergestures",
-      "version": "0.2.3",
-      "inputHash": "1827ac2543a41a0b65ea1e7b61f4ad6b4ddd0af8be84cb5696f6f97cf822bde5"
+      "version": "0.2.4",
+      "inputHash": "4d7a1004efb8a43babd7d1b80afb2ea93eac4f206a5d087eec2f226faf8cff25"
     },
     {
       "name": "NuclearDeathBlackout",
@@ -35,8 +41,8 @@
     {
       "name": "NuclearDualSense",
       "id": "com.scramd.nucleardualsense",
-      "version": "0.1.3",
-      "inputHash": "b2382041b89d6a6dc4bf9d372158e0b7ae6676bfa95d56a4d09654824097b46e"
+      "version": "0.1.4",
+      "inputHash": "a71d7ac0965f945d7a15c8f4048dd08d0ff45a90d2ed1d58106df24b426daf12"
     },
     {
       "name": "NuclearMapPlayerNames",
@@ -77,26 +83,26 @@
     {
       "name": "NuclearTargeting",
       "id": "dev.dikka.nucleartargeting",
-      "version": "0.2.8",
-      "inputHash": "f398d0fc97a9285905d215621bd89395c797577bc1bc3d7ffb1485580995edeb"
+      "version": "0.2.9",
+      "inputHash": "1b0e170541ef9dca219236421a5d59db4bdb0fde6c55890d5e4e5926b0d59772"
     },
     {
       "name": "NuclearSatelliteMap",
       "id": "dev.dikka.nuclearsatellitemap",
-      "version": "0.3.0",
-      "inputHash": "3c4457f0afdd302abbe1dda9739cf62f7b2fdcafdbbcd7320b5c7ee82803b9c0"
+      "version": "0.3.1",
+      "inputHash": "04a0f31d6a6155ff6ae1864243fa73e52b4d7ec6b5b72b88c8c4bdd413a9946b"
     },
     {
       "name": "NuclearSpectator",
       "id": "dev.dikka.nuclearspectator",
-      "version": "0.1.16",
-      "inputHash": "134a265411e4f2858fd7df447a682b6686618db93b485b17a22770d5fdccf092"
+      "version": "0.1.17",
+      "inputHash": "6ae62e98086fe3c876696f8a1810cc82a4b9bf13fd28f7fbeaf596a7f23a9515"
     },
     {
       "name": "NuclearTrackAge",
       "id": "dev.dikka.nucleartrackage",
-      "version": "0.1.8",
-      "inputHash": "b1ea6690bdd3b026b0d2f9323881b130d2018d8185f29c84dc84eefbc4e9be72"
+      "version": "0.2.0",
+      "inputHash": "3078bb6c20eda82cf3cdb49c96293e52339a9ddfe4cbbe16cbb63b6ade431ef8"
     },
     {
       "name": "NuclearUnits",
@@ -107,182 +113,110 @@
     {
       "name": "NuclearDelivery",
       "id": "dev.dikka.nucleardelivery",
-      "version": "0.1.9",
-      "inputHash": "649776fd0cc19dcd05278020f10864015d68b10829739e79128768b2e8a47f45"
+      "version": "0.1.10",
+      "inputHash": "aaf578069695005476771fec4045b8b68c8e16647d82439b0a2048808a843088"
     },
     {
       "name": "NuclearMinimap",
       "id": "dev.dikka.nuclearminimap",
-      "version": "0.7.0",
-      "inputHash": "db62ab6caabaf36d6484dda86a4596efe69bf6f1b6cfc7cf37d02e7513289204"
+      "version": "0.7.1",
+      "inputHash": "262f9550c6bd199299b987f7944e08e811e937a8bc7d43db997729b6eece17e1"
     }
   ],
   "releases": [
     {
       "kind": "mod",
-      "name": "NuclearChat",
-      "version": "0.1.2",
-      "tag": "NuclearChat-v0.1.2",
-      "asset": "NuclearChat.zip",
-      "prerelease": false
-    },
-    {
-      "kind": "mod",
       "name": "NuclearHold",
-      "version": "0.4.0",
-      "tag": "NuclearHold-v0.4.0",
+      "version": "0.5.0",
+      "tag": "NuclearHold-v0.5.0",
       "asset": "NuclearHold.zip",
       "prerelease": false
     },
     {
       "kind": "mod",
-      "name": "NuclearConnectivity",
-      "version": "0.2.8",
-      "tag": "NuclearConnectivity-v0.2.8",
-      "asset": "NuclearConnectivity.zip",
+      "name": "NuclearInfantry",
+      "version": "0.1.1",
+      "tag": "NuclearInfantry-v0.1.1",
+      "asset": "NuclearInfantry.zip",
       "prerelease": false
     },
     {
       "kind": "mod",
       "name": "NuclearControllerGestures",
-      "version": "0.2.3",
-      "tag": "NuclearControllerGestures-v0.2.3",
+      "version": "0.2.4",
+      "tag": "NuclearControllerGestures-v0.2.4",
       "asset": "NuclearControllerGestures.zip",
       "prerelease": false
     },
     {
       "kind": "mod",
-      "name": "NuclearDeathBlackout",
-      "version": "0.2.8",
-      "tag": "NuclearDeathBlackout-v0.2.8",
-      "asset": "NuclearDeathBlackout.zip",
-      "prerelease": false
-    },
-    {
-      "kind": "mod",
       "name": "NuclearDualSense",
-      "version": "0.1.3",
-      "tag": "NuclearDualSense-v0.1.3",
+      "version": "0.1.4",
+      "tag": "NuclearDualSense-v0.1.4",
       "asset": "NuclearDualSense.zip",
       "prerelease": false
     },
     {
       "kind": "mod",
-      "name": "NuclearMapPlayerNames",
-      "version": "0.2.9",
-      "tag": "NuclearMapPlayerNames-v0.2.9",
-      "asset": "NuclearMapPlayerNames.zip",
-      "prerelease": false
-    },
-    {
-      "kind": "mod",
-      "name": "NuclearMapFocus",
-      "version": "0.1.0",
-      "tag": "NuclearMapFocus-v0.1.0",
-      "asset": "NuclearMapFocus.zip",
-      "prerelease": false
-    },
-    {
-      "kind": "mod",
-      "name": "NuclearMapMarkings",
-      "version": "0.1.8",
-      "tag": "NuclearMapMarkings-v0.1.8",
-      "asset": "NuclearMapMarkings.zip",
-      "prerelease": false
-    },
-    {
-      "kind": "mod",
-      "name": "NuclearMapPan",
-      "version": "0.1.2",
-      "tag": "NuclearMapPan-v0.1.2",
-      "asset": "NuclearMapPan.zip",
-      "prerelease": false
-    },
-    {
-      "kind": "mod",
-      "name": "NuclearMapTrails",
-      "version": "0.1.7",
-      "tag": "NuclearMapTrails-v0.1.7",
-      "asset": "NuclearMapTrails.zip",
-      "prerelease": false
-    },
-    {
-      "kind": "mod",
-      "name": "NuclearNightVision",
-      "version": "0.1.2",
-      "tag": "NuclearNightVision-v0.1.2",
-      "asset": "NuclearNightVision.zip",
-      "prerelease": false
-    },
-    {
-      "kind": "mod",
       "name": "NuclearTargeting",
-      "version": "0.2.8",
-      "tag": "NuclearTargeting-v0.2.8",
+      "version": "0.2.9",
+      "tag": "NuclearTargeting-v0.2.9",
       "asset": "NuclearTargeting.zip",
       "prerelease": false
     },
     {
       "kind": "mod",
       "name": "NuclearSatelliteMap",
-      "version": "0.3.0",
-      "tag": "NuclearSatelliteMap-v0.3.0",
+      "version": "0.3.1",
+      "tag": "NuclearSatelliteMap-v0.3.1",
       "asset": "NuclearSatelliteMap.zip",
       "prerelease": false
     },
     {
       "kind": "mod",
       "name": "NuclearSpectator",
-      "version": "0.1.16",
-      "tag": "NuclearSpectator-v0.1.16",
+      "version": "0.1.17",
+      "tag": "NuclearSpectator-v0.1.17",
       "asset": "NuclearSpectator.zip",
       "prerelease": false
     },
     {
       "kind": "mod",
       "name": "NuclearTrackAge",
-      "version": "0.1.8",
-      "tag": "NuclearTrackAge-v0.1.8",
+      "version": "0.2.0",
+      "tag": "NuclearTrackAge-v0.2.0",
       "asset": "NuclearTrackAge.zip",
       "prerelease": false
     },
     {
       "kind": "mod",
-      "name": "NuclearUnits",
-      "version": "1.2.10",
-      "tag": "NuclearUnits-v1.2.10",
-      "asset": "NuclearUnits.zip",
-      "prerelease": false
-    },
-    {
-      "kind": "mod",
       "name": "NuclearDelivery",
-      "version": "0.1.9",
-      "tag": "NuclearDelivery-v0.1.9",
+      "version": "0.1.10",
+      "tag": "NuclearDelivery-v0.1.10",
       "asset": "NuclearDelivery.zip",
       "prerelease": false
     },
     {
       "kind": "mod",
       "name": "NuclearMinimap",
-      "version": "0.7.0",
-      "tag": "NuclearMinimap-v0.7.0",
+      "version": "0.7.1",
+      "tag": "NuclearMinimap-v0.7.1",
       "asset": "NuclearMinimap.zip",
       "prerelease": false
     },
     {
       "kind": "pack",
       "name": "our",
-      "version": "1.3.0",
-      "tag": "Modpack-mine-v1.3.0",
+      "version": "1.4.0",
+      "tag": "Modpack-mine-v1.4.0",
       "asset": "nuclear-option-modpack-mine.nommpack",
       "prerelease": false
     },
     {
       "kind": "pack",
       "name": "full",
-      "version": "1.3.0",
-      "tag": "Modpack-full-v1.3.0",
+      "version": "1.4.0",
+      "tag": "Modpack-full-v1.4.0",
       "asset": "nuclear-option-modpack-full.nommpack",
       "prerelease": false
     }

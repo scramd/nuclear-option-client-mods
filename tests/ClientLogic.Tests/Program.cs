@@ -94,6 +94,21 @@ Case("STALE threshold boundary", () => {
     UnityEngine.Time.timeSinceLevelLoad = 35;
     Equal("RNG | STALE 35s", TrackAgeFormatter.ApplyInlineAge("RNG", unit));
 });
+Case("list labels follow live age and accuracy settings", () => {
+    var (unit, hq) = Track(35);
+    string Label() => TrackAgeFormatter.ApplyInlineAge("RNG", unit, TrackAgeFormatter.ListAccuracyMeters);
+    Equal("RNG | STALE 35s", Label());
+    hq.Tracks[7].lastSpottedTime = 1;
+    Equal("RNG | AGE 34s", Label());
+    Plugin.Instance.StaleThresholdSeconds.Value = 30;
+    Equal("RNG | STALE 34s", Label());
+    hq.Accurate = true;
+    Equal("RNG", Label());
+    Plugin.Instance.ShowOnlyOutdatedTracks.Value = false;
+    Equal("RNG | STALE 34s", Label());
+    unit.NetworkHQ = hq;
+    Equal("RNG", Label());
+});
 Case("disabled surface strips existing inline and line labels", () => {
     var (unit, _) = Track(40);
     Equal("RNG", TrackAgeFormatter.ApplyInlineAge("RNG | AGE 12s", unit, showLabel: false));

@@ -6,6 +6,8 @@ Files that use it:
   from MechJeb's PIDLoop2), and its dynamic-pressure gain schedule (Core/PID/GainScheduler.cs).
 - ControlLaw.cs: the structure of the altitude and roll cascades from Core/Flight/ControlOverridePatch.cs,
   and the gains and per-aircraft differences from Profiles/*.json.
+- FlightGuidance.cs uses the UCAV1 to default proportional pitch gain ratio from the
+  v6.1.2 profiles (Profiles/ucav1.json and Profiles/global_defaults.json).
 - TerrainScan.cs and FlightGuidance.cs adapt the forward collision check, reaction time and
   pull-up arc from Core/Flight/ControlOverridePatch.cs at commit 0cce98210318e3c2481b90be7b76a6427a37b203.
 

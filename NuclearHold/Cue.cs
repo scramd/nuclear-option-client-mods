@@ -16,6 +16,10 @@ namespace NuclearHold
 
         internal static void Tick()
         {
+            // Engagement precedes the first guidance step. Report the active route's
+            // outbound leg independently of the switch tone and terrain messages.
+            if (Hold.Route?.TakeAlignmentMessage() is string alignment)
+                Message(alignment);
             if (!started)
             {
                 started = true;
@@ -36,7 +40,7 @@ namespace NuclearHold
             {
                 if (switched) Tone(true);
                 HudReadouts.Refresh(); // the HUD altitude readout gives the unit
-                string state = seenAvoidance ? "HOLD - TERRAIN CLIMB" : switched ? "HOLD ON" : "HOLD RESUMED";
+                string state = seenAvoidance ? "HOLD - TERRAIN CLIMB" : Hold.Following ? "TERRAIN FOLLOW" : switched ? "HOLD ON" : "HOLD RESUMED";
                 Message(state + "  " + HoldText.HudHeading() + "  " + HoldText.HudVertical());
                 return;
             }
@@ -65,6 +69,12 @@ namespace NuclearHold
         }
 
         private static bool HasLiveAircraft() => GameManager.GetLocalAircraft(out var aircraft) && aircraft != null && !aircraft.disabled;
+
+        internal static void Final()
+        {
+            try { Tone(true); Message("RTB FINAL - TAKE OVER TO LAND"); }
+            catch (System.Exception error) { Plugin.Report("RTB final cue", error); }
+        }
 
         private static void Message(string text)
         {

@@ -24,6 +24,16 @@ namespace NuclearHold
         internal static Aircraft? Aircraft { get; private set; }
 
         // Altitude Hold targets nose heading. Vector Hold targets ground track and elevation.
+        internal static Rtb? Route { get; set; }
+        internal static void Navigate(float course, float altitude)
+        {
+            TargetHeading = Mathf.Repeat(course, 360f);
+            SelectedAltitude = altitude;
+        }
+
+        internal static bool Following { get; private set; }
+        internal static float Height { get; private set; }
+        internal static float DisplayAltitude => Following && !AvoidingTerrain ? Height : TargetAltitude;
         internal static bool VectorMode { get; private set; }
         internal static float TargetElevation { get; private set; }
         internal static bool AvoidingTerrain { get; private set; }
@@ -51,10 +61,13 @@ namespace NuclearHold
         // Positive: the target is above the aircraft.
         internal static float AltitudeError => TargetAltitude - Altitude;
 
-        internal static void Engage(Aircraft aircraft, float heading, float altitude, bool vectorMode = false, float elevation = 0f)
+        internal static void Engage(Aircraft aircraft, float heading, float altitude, bool vectorMode = false, float elevation = 0f, float height = 0f)
         {
+            Route = null;
             Aircraft = aircraft;
             VectorMode = vectorMode;
+            Height = height;
+            Following = height > 0f;
             AvoidingTerrain = false;
             TargetElevation = vectorMode ? elevation : 0f;
             TargetHeading = Mathf.Repeat(heading, 360f);
@@ -70,6 +83,8 @@ namespace NuclearHold
         {
             if (!Active) return;
             Active = false;
+            Route = null;
+            Following = false;
             AvoidingTerrain = false;
             Aircraft = null;
             LastOffReason = reason;
@@ -85,7 +100,8 @@ namespace NuclearHold
 
         internal static void SetTargetAltitude(float altitude, int direction)
         {
-            SelectedAltitude = altitude;
+            if (Following) Height = Mathf.Max(1f, altitude);
+            else SelectedAltitude = altitude;
             AltitudeChangedDirection = direction;
             AltitudeChangedTime = Time.unscaledTime;
         }

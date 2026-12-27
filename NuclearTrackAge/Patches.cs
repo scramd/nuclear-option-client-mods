@@ -94,7 +94,7 @@ namespace NuclearTrackAge
                 return;
             }
 
-            unitDist.text = TrackAgeFormatter.ApplyInlineAge(unitDist.text, unit, 100f, Plugin.Instance.ShowInTargetList.Value);
+            unitDist.text = TrackAgeFormatter.ApplyInlineAge(unitDist.text, unit, TrackAgeFormatter.ListAccuracyMeters, Plugin.Instance.ShowInTargetList.Value);
         }
     }
 

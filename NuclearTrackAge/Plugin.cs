@@ -93,7 +93,7 @@ namespace NuclearTrackAge
                 "Surfaces",
                 "Show In Target List",
                 true,
-                "Append track age to rows in the target selector list."
+                "Show track age in the target list."
             );
 
             ShowInTargetCamera = Config.Bind(

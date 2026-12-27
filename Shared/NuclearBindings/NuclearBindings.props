@@ -4,6 +4,6 @@
        Consumers reference Rewired_Core, Assembly-CSharp-firstpass, Unity.TextMeshPro, UnityEngine.UI,
        UnityEngine.InputLegacyModule and UnityEngine.IMGUIModule. Change the version only here. -->
   <ItemGroup>
-    <PackageReference Include="NuclearOption.Bindings" Version="0.1.0" />
+    <PackageReference Include="NuclearOption.Bindings" Version="0.1.2" />
   </ItemGroup>
 </Project>

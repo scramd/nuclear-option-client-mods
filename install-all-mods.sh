@@ -22,6 +22,7 @@ MOD_DIRS=(
   "NuclearDelivery"
   "NuclearDualSense"
   "NuclearHold"
+  "NuclearInfantry"
   "NuclearMapFocus"
   "NuclearMapMarkings"
   "NuclearMapPan"

@@ -6,6 +6,8 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../FlightGuidance.cs" />
+    <Compile Include="../Approach.cs" />
+    <Compile Include="../RtbStatus.cs" />
     <Compile Include="../HoldInput.cs" />
   </ItemGroup>
 </Project>

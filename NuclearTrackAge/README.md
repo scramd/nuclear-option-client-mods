@@ -19,6 +19,8 @@ By default, labels only appear after the game considers the target position outd
 
 Labels are hidden until the track is at least 4 seconds old by default. Position accuracy uses a 20 m threshold on map, camera, and HUD surfaces, and 100 m in the target list. The `STALE` label is an age threshold, not proof that the target has moved. Disabling a surface removes its age annotation on the next successful readout refresh.
 
+Nuclear Box Select provides the **CLEAR STALE** action and **NTL** filter. When both mods are installed, the action uses the age and accuracy settings below even if you hide the labels.
+
 ## Configuration
 
 After the game loads the plugin once, BepInEx generates:

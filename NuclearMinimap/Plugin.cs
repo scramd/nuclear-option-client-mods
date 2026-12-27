@@ -16,6 +16,7 @@ namespace NuclearMinimap
         internal static Plugin? Instance;
         private ConfigEntry<bool> enabledSetting = null!;
         private ConfigEntry<bool> automaticZoom = null!;
+        private ConfigEntry<float> switchSpeed = null!;
         private ConfigEntry<float> startingZoom = null!;
         private ConfigEntry<MapOrientation> orientation = null!;
         private InputBinding zoomIn = null!, zoomOut = null!;
@@ -33,7 +34,10 @@ namespace NuclearMinimap
             MinimapConfigMigration.Import(Config, Logger);
             enabledSetting = Config.Bind("General", "Enabled", true, "Enable HUD minimap orientation and hold zoom.");
             automaticZoom = Config.Bind("Display", "Automatic Zoom", true,
-                "Show 3.5 km in each direction while taxiing. Fit the 10 km ring at 39 kt or on liftoff. Manual zoom lasts until the next switch.");
+                "Show 2.5 km in each direction while taxiing. Fit the 10 km ring at the selected speed or on liftoff. Manual zoom lasts until the next switch.");
+            switchSpeed = Config.Bind("Display", "Zoom Out Speed (m/s)", MapZoom.DefaultSwitchSpeed,
+                new ConfigDescription("Automatic Zoom switches to the 10 km view at this speed or at liftoff, whichever comes first. 30 m/s is 108 km/h or about 58 kt.",
+                    new AcceptableValueRange<float>(1f, 150f)));
             startingZoom = Config.Bind("Display", "Starting Zoom", MapZoom.Starting,
                 new ConfigDescription("Initial HUD minimap zoom when Automatic Zoom is off. The game's default is 2. Lower values show more terrain.",
                     new AcceptableValueRange<float>(MapZoom.Minimum, MapZoom.Maximum)));
@@ -100,7 +104,7 @@ namespace NuclearMinimap
             try
             {
                 if (!FeatureEnabled) { RestoreControls(); return; }
-                controls.Update(value, orientation.Value, automaticZoom.Value, startingZoom.Value, input.ZoomInHeld, input.ZoomOutHeld, zoomSpeed.Value);
+                controls.Update(value, orientation.Value, automaticZoom.Value, startingZoom.Value, switchSpeed.Value, input.ZoomInHeld, input.ZoomOutHeld, zoomSpeed.Value);
             }
             catch (Exception error) { RestoreControls(); Report(error); }
         }

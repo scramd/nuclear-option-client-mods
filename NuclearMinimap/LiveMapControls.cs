@@ -23,7 +23,7 @@ namespace NuclearMinimap
             if (camera == null || camera.currentState == null || camera.currentState != camera.cockpitState) return null;
             return camera.followingUnit is Aircraft followed && followed != null && !followed.disabled ? followed : null;
         }
-        internal void Update(DynamicMap map, MapOrientation orientation, bool automaticZoom, float startingZoom, bool inHeld, bool outHeld, float speed)
+        internal void Update(DynamicMap map, MapOrientation orientation, bool automaticZoom, float startingZoom, float switchSpeed, bool inHeld, bool outHeld, float speed)
         {
             var current = ControlledAircraft();
             if (current == null) { Restore(); return; }
@@ -37,7 +37,7 @@ namespace NuclearMinimap
                 zoom = new MapZoom();
             }
             if (DynamicMap.mapMaximized || !map.isActiveAndEnabled || CameraStateManager.cameraMode != CameraMode.cockpit) return;
-            zoom.SelectRange(automaticZoom, startingZoom, current.radarAlt, current.speed, map.mapScaleMinimized, map.mapDisplayFactor);
+            zoom.SelectRange(automaticZoom, startingZoom, current.radarAlt, current.speed, map.mapScaleMinimized, map.mapDisplayFactor, switchSpeed);
             zoom.Value = MapZoom.Step(zoom.Value, inHeld, outHeld, Time.unscaledDeltaTime, speed);
             if (!Mathf.Approximately(map.GetZoomLevel(), zoom.Value)) map.SetZoomLevel(zoom.Value);
             // Native UpdateIcons runs before CenterMinimizedMap: establish orientation/scale first.

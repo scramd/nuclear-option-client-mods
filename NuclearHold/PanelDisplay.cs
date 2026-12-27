@@ -239,6 +239,9 @@ namespace NuclearHold
                 // Dark letters on the solid tab; bold so the thin face stays readable at this size.
                 Place(tab, "HOLD", tabRect.center, title * .95f, tabRect.width);
                 tab.fontStyle = FontStyles.Bold;
+                tab.fontSizeMax = tab.fontSize;
+                tab.fontSizeMin = title * .55f;
+                tab.enableAutoSizing = true;
                 Place(headingLabel, "HDG", headingCenter + new Vector2(0f, labelOffset), title * .9f, column);
                 Place(altitudeLabel, "ALT", altitudeCenter + new Vector2(0f, labelOffset), title * .9f, column);
                 Place(headingValue, "", headingCenter, big, column * .95f);
@@ -420,11 +423,11 @@ namespace NuclearHold
             bool altitudeFlash = Hold.AltitudeChangedTime >= Hold.OnTime && HoldView.Flashing(Hold.AltitudeChangedTime);
 
             bool angle = HoldText.ShowAngle;
-            DisplayObjects.SetText(tab, Hold.VectorMode ? "VEC" : "HOLD");
+            DisplayObjects.SetText(tab, Hold.Route?.Tab ?? (Hold.Following ? "TF" : Hold.VectorMode ? "VEC" : "HOLD"));
             DisplayObjects.SetText(headingLabel, Hold.VectorMode ? "TRK" : "HDG");
-            DisplayObjects.SetText(altitudeLabel, Hold.AvoidingTerrain ? "CLB" : angle ? "ANG" : "ALT");
+            DisplayObjects.SetText(altitudeLabel, Hold.AvoidingTerrain ? "CLB" : Hold.Following ? "AGL" : angle ? "ANG" : "ALT");
             DisplayObjects.SetText(headingValue, HoldText.Heading(Hold.TargetHeading));
-            DisplayObjects.SetText(altitudeValue, angle ? HoldText.Elevation() : altitudeValueText.Get(Hold.TargetAltitude, feet, false));
+            DisplayObjects.SetText(altitudeValue, angle ? HoldText.Elevation() : altitudeValueText.Get(Hold.DisplayAltitude, feet, false));
 
             // How far the aircraft still is from each target, and to which side; nothing when on target.
             int headingDegrees = HoldText.RoundDegrees(headingError);

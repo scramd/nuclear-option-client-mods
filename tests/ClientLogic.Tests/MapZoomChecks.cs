@@ -4,14 +4,13 @@ internal static class MapZoomChecks
 {
     internal static void Run(Action<string, Action> test)
     {
-        test("taxi fits Feldspar 07R from one end and takeoff fits the 10 km ring", () => {
+        test("taxi shows 2.5 km in each direction and takeoff fits the 10 km ring", () => {
             foreach (float factor in new[] { 900f / 81920f, 900f / 163840f })
             {
                 var zoom = new MapZoom();
                 zoom.SelectRange(true, 1.5f, 0, 0, 300, factor);
-                Near(150, zoom.Value * factor * 3500);
-                if (zoom.Value * factor * 3241.425f >= 145) throw new Exception("Runway clipped");
-                zoom.SelectRange(true, 1.5f, .2f, 20, 300, factor);
+                Near(150, zoom.Value * factor * 2500);
+                zoom.SelectRange(true, 1.5f, .2f, 30, 300, factor);
                 Near(144, zoom.Value * factor * 10000);
             }
         });
@@ -19,21 +18,33 @@ internal static class MapZoomChecks
             var zoom = new MapZoom();
             void Update(float speed, float altitude = 0) => zoom.SelectRange(true, 1.5f, altitude, speed, 300, .01f);
             Update(0);
-            zoom.Value = 6;
-            Update(19);
-            Near(6, zoom.Value);
-            Update(20);
+            zoom.Value = 8;
+            Update(29);
+            Near(8, zoom.Value);
+            Update(30);
             Near(1.44f, zoom.Value);
             zoom.Value = 3;
-            Update(19);
+            Update(29);
             Update(200, 500);
             Update(0, 10);
             Update(15);
             Near(3, zoom.Value);
             Update(14);
-            Near(150f / 35f, zoom.Value);
+            Near(150f / 25f, zoom.Value);
             Update(0, 1);
             Near(1.44f, zoom.Value);
+        });
+        test("custom zoom speed applies live and leaves a gap for braking", () => {
+            var zoom = new MapZoom();
+            void Update(float speed, float threshold) => zoom.SelectRange(true, 1.5f, 0, speed, 300, .01f, threshold);
+            Update(20, 40);
+            Near(150f / 25f, zoom.Value);
+            Update(20, 20);
+            Near(1.44f, zoom.Value);
+            Update(9, 12);
+            Near(1.44f, zoom.Value);
+            Update(8, 12);
+            Near(150f / 25f, zoom.Value);
         });
         test("air spawn waits for scale and disabling automatic zoom restores the saved setting", () => {
             var zoom = new MapZoom();
@@ -49,7 +60,7 @@ internal static class MapZoomChecks
             zoom.SelectRange(false, 3, 0, 0, 300, .01f);
             Near(3, zoom.Value);
             zoom.SelectRange(true, 3, 0, 0, 300, .01f);
-            Near(150f / 35f, zoom.Value);
+            Near(150f / 25f, zoom.Value);
         });
         test("minimap starts wider than stock and a held direction changes the chosen scale", () => {
             Near(1.5f, MapZoom.Starting);

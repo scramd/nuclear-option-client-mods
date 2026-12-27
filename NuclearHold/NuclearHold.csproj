@@ -3,7 +3,7 @@
     <TargetFramework>netstandard2.1</TargetFramework>
     <AssemblyName>NuclearHold</AssemblyName>
     <RootNamespace>NuclearHold</RootNamespace>
-    <Version>0.4.0</Version>
+    <Version>0.5.0</Version>
     <BepInExPluginGuid>com.scramd.nuclearhold</BepInExPluginGuid>
     <BepInExPluginName>NuclearHold</BepInExPluginName>
     <Nullable>enable</Nullable>

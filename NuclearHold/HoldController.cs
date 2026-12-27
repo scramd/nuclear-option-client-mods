@@ -52,7 +52,7 @@ namespace NuclearHold
 
             ReadToggle(settings);
 
-            if (!Hold.Active) return;
+            if (!Hold.Active || Hold.Route != null) return;
             float now = Time.unscaledTime;
             int fast = settings.FastStepFactor.Value;
             int factor;
@@ -85,7 +85,31 @@ namespace NuclearHold
                 CancelTap();
                 return;
             }
+            // Sample all edges, even when a button is also on the combined binding.
             bool down = binding.IsDown();
+            bool follow = settings.Follow.IsDown();
+            bool altitude = settings.ToggleAltitude.IsDown();
+            bool vector = settings.ToggleVector.IsDown();
+            bool rtb = settings.Return.IsDown();
+            bool next = settings.NextRunway.IsDown();
+            if (rtb || (next && Hold.Route != null))
+            {
+                CancelTap();
+                if (rtb && Hold.Route != null) Hold.Disengage(OffReason.Toggle);
+                else if (CapturePress(false)) EngageCaptured(false, 0, true);
+                return;
+            }
+            if (follow || altitude || vector)
+            {
+                CancelTap();
+                if (follow)
+                {
+                    if (Hold.Active && Hold.Following) Hold.Disengage(OffReason.Toggle);
+                    else if (CapturePress(false)) EngageCaptured(false, settings.FollowHeight.Value);
+                }
+                else if (CapturePress(vector)) ApplyPress(vector);
+                return;
+            }
             if (!down && !tap.Pending) return;
             // IsHeld is also false when input is blocked. Never interpret that as a release.
             if (tap.Pending && (gap || binding.Capturing || InputContext.Blocked(allowFullMap: true)
@@ -178,7 +202,7 @@ namespace NuclearHold
             }
             float unit = Imperial ? MetresPerFoot : 1f;
             float size = (Imperial ? settings.AltitudeStepFeet.Value : settings.AltitudeStepMetres.Value) * factor;
-            Hold.SetTargetAltitude(Mathf.Max(Next(Hold.TargetAltitude / unit, size, direction) * unit, 0f), direction);
+            Hold.SetTargetAltitude(Mathf.Max(Next(Hold.DisplayAltitude / unit, size, direction) * unit, 0f), direction);
         }
 
         private static float Next(float value, float size, int direction)
@@ -188,11 +212,13 @@ namespace NuclearHold
             return (direction > 0 ? Mathf.Floor(steps + 0.001f) + 1f : Mathf.Ceil(steps - 0.001f) - 1f) * size;
         }
 
-        private static void ApplyPress(bool vector)
+        private static void ApplyPress(bool vector) => EngageCaptured(vector, 0f);
+
+        private static void EngageCaptured(bool vector, float height, bool rtb = false)
         {
             var capture = pending;
             CancelTap();
-            if (Hold.Active && Hold.VectorMode == vector) { Hold.Disengage(OffReason.Toggle); return; }
+            if (!rtb && Hold.Route == null && Hold.Active && !Hold.Following && height == 0f && Hold.VectorMode == vector) { Hold.Disengage(OffReason.Toggle); return; }
             var aircraft = capture.Aircraft;
             var p = capture.Pilot;
             // A toggle press that cannot switch the hold on says why.
@@ -210,8 +236,11 @@ namespace NuclearHold
                 return;
             }
 
+            var route = rtb ? Rtb.Select(aircraft, Hold.Route) : null;
+            if (rtb && route == null) { Cue.Refused("no suitable friendly runway"); return; }
             pilot = p;
-            Hold.Engage(aircraft, capture.Heading, capture.Altitude, vector, capture.Elevation);
+            Hold.Engage(aircraft, capture.Heading, capture.Altitude, vector, capture.Elevation, height);
+            Hold.Route = route;
             engagedAt = -1f;
             headingLeft = headingRight = altitudeUp = altitudeDown = default;
         }
@@ -291,7 +320,7 @@ namespace NuclearHold
                 float zoneStart = settings.TapZoneStart.Value;
                 int altitudeStep = pitchAxis.Step(realNoseUp, now, Time.fixedDeltaTime, zoneStart);
                 int headingStep = rollAxis.Step(realRight, now, Time.fixedDeltaTime, zoneStart);
-                if (settings.StickAdjust.Value)
+                if (Hold.Route == null && settings.StickAdjust.Value)
                 {
                     int fast = settings.FastStepFactor.Value;
                     if (altitudeStep != 0) StepAltitude(altitudeStep > 0 ? 1 : -1, Mathf.Abs(altitudeStep) > 1 ? fast : 1);
@@ -301,6 +330,11 @@ namespace NuclearHold
 
             ControlLaw.Measure(aircraft);
             Hold.Altitude = ControlLaw.Altitude;
+            if (Hold.Route != null && !Hold.Route.Update(aircraft, settings))
+            {
+                Hold.Disengage(OffReason.CannotHold);
+                return;
+            }
             if (!ControlLaw.Step(aircraft, inputs, Hold.TargetHeading,
                     first ? stickNoseUp : 0f, first ? stickRight : 0f, Time.fixedDeltaTime))
             {

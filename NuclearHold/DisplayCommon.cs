@@ -142,13 +142,15 @@ namespace NuclearHold
         private static int elevationTenths = int.MinValue;
         private static string elevationText = "";
         private static readonly AltitudeLabel HudAltitude = new AltitudeLabel();
-        private static string? climbTarget;
+        private static string? followTarget, climbTarget;
+        private static string followText = "";
         private static string climbText = "";
 
         internal static bool ShowAngle => Hold.VectorMode && !Hold.AvoidingTerrain;
 
         internal static string HudHeading()
         {
+            if (Hold.Route != null) return Hold.Route.Label;
             if (!Hold.VectorMode) return Heading(Hold.TargetHeading);
             int track = Mathf.RoundToInt(Hold.TargetHeading) % 360;
             return Tracks[track] ??= "VEC " + Heading(track);
@@ -165,8 +167,17 @@ namespace NuclearHold
         internal static string HudVertical()
         {
             if (ShowAngle) return Elevation();
-            string value = HudAltitude.Get(Hold.TargetAltitude, HoldUnits.Feet(), true);
-            if (!Hold.AvoidingTerrain) return value;
+            string value = HudAltitude.Get(Hold.DisplayAltitude, HoldUnits.Feet(), true);
+            if (!Hold.AvoidingTerrain)
+            {
+                if (!Hold.Following) return value;
+                if (followTarget != value)
+                {
+                    followTarget = value;
+                    followText = "TF " + value;
+                }
+                return followText;
+            }
             if (climbTarget != value)
             {
                 climbTarget = value;

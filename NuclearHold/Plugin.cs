@@ -71,6 +71,11 @@ namespace NuclearHold
 
         internal ConfigEntry<bool> Enabled { get; }
 
+        internal InputBinding ToggleAltitude { get; }
+        internal InputBinding ToggleVector { get; }
+        internal InputBinding Return { get; }
+        internal InputBinding NextRunway { get; }
+        internal InputBinding Follow { get; }
         internal InputBinding Toggle { get; }
         internal InputBinding HeadingLeft { get; }
         internal InputBinding HeadingRight { get; }
@@ -94,7 +99,8 @@ namespace NuclearHold
         internal ConfigEntry<float> ClimbRateLimit { get; }
         internal ConfigEntry<float> SwitchOnPathLimit { get; }
         internal ConfigEntry<bool> TerrainAvoidance { get; }
-        internal ConfigEntry<float> TerrainClearance { get; }
+        internal ConfigEntry<float> FollowHeight { get; }
+        internal ConfigEntry<float> CollisionMargin { get; }
         internal ConfigEntry<bool> ReturnAfterTerrain { get; }
 
         internal ConfigEntry<bool> ShowHud { get; }
@@ -107,13 +113,23 @@ namespace NuclearHold
         {
             const string general = "General";
             Enabled = config.Bind(general, "Enabled", true,
-                "Altitude Hold and Vector Hold for your own aircraft.");
+                "Altitude Hold, Vector Hold, Terrain Follow and RTB for your own aircraft.");
 
             const string controls = "Controls";
             Toggle = InputBinding.Bind(config, log, controls, "Toggle Hold", "",
                 "Tap once for Altitude Hold or twice for Vector Hold. Repeat the active mode to switch off.", allowFullMap: true);
+            ToggleAltitude = InputBinding.Bind(config, log, controls, "Toggle Altitude Hold", "",
+                "Press to hold heading and altitude immediately. Press again to disengage.", allowFullMap: true);
+            ToggleVector = InputBinding.Bind(config, log, controls, "Toggle Vector Hold", "",
+                "Press to hold your flight path immediately. Press again to disengage.", allowFullMap: true);
+            Return = InputBinding.Bind(config, log, controls, "Toggle RTB", "",
+                "Fly the approach to a friendly runway. Control power and take over to land.", allowFullMap: true);
+            NextRunway = InputBinding.Bind(config, log, controls, "Next RTB Runway", "",
+                "Cycle suitable friendly runways while RTB is active.", allowFullMap: true);
+            Follow = InputBinding.Bind(config, log, controls, "Toggle Terrain Follow", "",
+                "Hold heading and radar height. Use Altitude Up and Down to adjust height. Press again to disengage.", allowFullMap: true);
             DoubleTapWindow = config.Bind(controls, "Double Tap Window", 0.30f, new ConfigDescription(
-                "Seconds to wait for a second tap. Zero selects Altitude Hold immediately and disables double taps.", new AcceptableValueRange<float>(0f, 0.8f)));
+                "Applies only to Toggle Hold. Zero disables double taps. Separate mode buttons always act immediately.", new AcceptableValueRange<float>(0f, 0.8f)));
             VectorHeadingStep = config.Bind(controls, "Vector Course Step", 1f, new ConfigDescription(
                 "Degrees of ground track per horizontal step in Vector Hold.", new AcceptableValueRange<float>(0.1f, 15f)));
             VectorElevationStep = config.Bind(controls, "Vector Elevation Step", 0.5f, new ConfigDescription(
@@ -149,15 +165,17 @@ namespace NuclearHold
 
             const string flight = "Flight";
             TerrainAvoidance = config.Bind(flight, "Terrain Avoidance", true,
-                "Look ahead and climb over terrain while either hold is active. The pilot controls power. A late or steep obstacle can still cause a crash.");
-            TerrainClearance = config.Bind(flight, "Terrain Clearance (m)", 30f, new ConfigDescription(
-                "Minimum height to aim for above terrain or water, in metres.", new AcceptableValueRange<float>(5f, 500f)));
+                "Look ahead and climb over terrain in Altitude and Vector Hold. Terrain Follow and RTB always check for collisions. The pilot controls power. A late or steep obstacle can still cause a crash.");
+            CollisionMargin = config.Bind(flight, "Collision Margin (m)", 1f, new ConfigDescription(
+                "Extra space on each side of the aircraft collision box.", new AcceptableValueRange<float>(0f, 50f)));
+            FollowHeight = config.Bind(flight, "Terrain Follow Height (m)", 20f, new ConfigDescription(
+                "Initial radar height for Terrain Follow. You control power.", new AcceptableValueRange<float>(1f, 500f)));
             ReturnAfterTerrain = config.Bind(flight, "Return To Previous Altitude", false,
                 "Altitude Hold only. Descend to the selected altitude after the route clears. Off keeps the higher altitude. Vector Hold levels out after avoidance.");
             GLimit = config.Bind(flight, "G Limit", 6.5f, new ConfigDescription(
                 "Maximum planned g in turns and pull-ups. The aircraft may have less lift available.", new AcceptableValueRange<float>(1.5f, 9f)));
             ClimbRateLimit = config.Bind(flight, "Climb Rate Limit", DefaultClimbRate, new ConfigDescription(
-                "Rate limit in m/s for ordinary altitude changes. Terrain recovery and Vector Hold use the aircraft's flight-path limit.", new AcceptableValueRange<float>(1f, 150f)));
+                "Rate limit in m/s for ordinary altitude changes. Terrain recovery, Terrain Follow and Vector Hold use the aircraft's flight-path limit.", new AcceptableValueRange<float>(1f, 150f)));
 
             SwitchOnPathLimit = config.Bind(flight, "Switch-On Path Limit", 20f, new ConfigDescription(
                 "The hold does not switch on while your flight path climbs or descends steeper than this, in degrees. It then shows HOLD NOT AVAILABLE - too steep. Levelling off from a steep climb costs much altitude.", new AcceptableValueRange<float>(5f, 45f)));
@@ -198,7 +216,7 @@ namespace NuclearHold
 
             const string display = "Display";
             ShowHud = config.Bind(display, "Show On HUD", true,
-                "Show heading and altitude targets, VEC course and angle with a diamond flight-path marker, and CLB altitude during terrain avoidance.");
+                "Show heading and altitude targets, VEC course and angle with a diamond flight-path marker, TF radar height and CLB altitude during terrain avoidance.");
             ShowPanel = config.Bind(display, "Show On Cockpit Screen", true,
                 "While the hold is on, the cockpit screen's fuel, heat and throttle gauges give their place to a HOLD panel with both targets. The gauges return when the hold goes off. The CI-22 Cricket has no such panel.");
             ShowMessages = config.Bind(display, "Show Messages", true,

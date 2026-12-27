@@ -2,11 +2,12 @@
 
 # NuclearMinimap
 
-The HUD minimap stays centered on your aircraft. It shows 3.5 km in each direction while taxiing, enough to see the far end of Feldspar's runway 07R. At 39 kt (72 km/h) or liftoff, it zooms out to fit the 10 km range ring. It returns to the taxi view on the ground below 29 kt (54 km/h). Manual zoom stays until the next switch or aircraft change.
+The HUD minimap stays centered on your aircraft. It shows 2.5 km in each direction while taxiing. By default, at 58 kt (108 km/h) or liftoff, whichever comes first, it zooms out to fit the 10 km range ring. By default it returns to the taxi view on the ground below 29 kt (54 km/h). Manual zoom stays until the next switch or aircraft change.
 
 In the F1 configuration menu:
 
 - **Display / Automatic Zoom** is on by default. It works with or without NuclearMapMarkings, which draws the range rings.
+- **Display / Zoom Out Speed (m/s)** sets the ground speed for automatic zoom-out. The default is **30**. Set it to **20** for the previous behavior. The taxi view returns below 15 m/s or 75% of your setting, whichever is lower.
 - **Display / Starting Zoom** applies when Automatic Zoom is off. The default is **1.5**. Set it to **2** for the stock scale. Changing it resets the manual zoom.
 - **Display / Minimap Orientation** offers **NorthUp** (default) or **HeadingUp** (rotates with your aircraft).
 - **General / Enabled** restores stock controls, scale and orientation when off.

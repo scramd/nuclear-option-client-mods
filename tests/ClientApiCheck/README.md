@@ -25,7 +25,9 @@ Failure returns exit code 1. Rebuild the mods first: this tool inspects the exis
 
 Negative checks can use an alternate scratch JSON contract: change a field name to a nonexistent name or its type to `System.String`, then pass that file as argument 3. The checker must report the mismatch and exit 1. Keep scratch contracts and results in ignored `.dev/tmp/`.
 
-The checked list includes NuclearTargeting and NuclearSounds and excludes the archived combined NuclearTacticalTools. It also includes NuclearHold, NuclearCinema and NuclearChat, which are built and checked but not yet in the modpack or release set (a release snapshot that omits it skips it through the explicit mod list argument). NuclearHold's reads of NO Autopilot's public static `NOAutopilot.Core.APData.Enabled` are not checked: that is another mod's member, not a client member, and the mod resolves it at runtime only when that plugin is loaded, logging a warning when it is missing. The anti-radiation dispatch check targets NuclearSounds. Configuration migration uses a separate real-ConfigFile test runner; the optional designation event bridge still requires the runtime checks in SMOKE-TESTS.md.
+The default list covers all active mods, including NuclearInfantry. To check a subset, pass comma-separated project names as argument 4. The release builder uses this filter to match the projects in the source snapshot.
+
+Configuration migration uses a separate real-ConfigFile test runner; the optional designation event bridge still requires the runtime checks in SMOKE-TESTS.md.
 
 ### Delivery counters
 

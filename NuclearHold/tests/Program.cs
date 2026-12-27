@@ -2,6 +2,9 @@ using System;
 using NuclearHold;
 
 TapChecks.Run();
+ApproachChecks.Run();
+Check(FlightGuidance.CrestRate(20, 20) == 5 && FlightGuidance.CrestRate(20, 50) == 20
+    && FlightGuidance.CrestRate(-12, -30) == -12, "ease climb for a crest, preserve continuous slopes");
 Console.WriteLine("Tap and stick checks passed.");
 
 static void Check(bool success, string name)
@@ -21,6 +24,29 @@ Check(Near(FlightGuidance.VerticalSpeed(100, 8) * 2, FlightGuidance.VerticalSpee
 Check(Near(FlightGuidance.BankForError(-64, -5), -25) && Near(FlightGuidance.BankForError(81, 90), 81)
     && Near(FlightGuidance.BankForError(12, 5), 12), "soften small turns without increasing an aircraft's demand");
 
+Check(Near(FlightGuidance.PitchScale("UCAV1"), .25f) && Near(FlightGuidance.PitchScale("fighter1"), 1f),
+    "only Hammerhead has reduced pitch feedback");
+Check(Near(FlightGuidance.BoxDepth(6, 1.5f, 9, 1, 0, 1, 0), 1.75f)
+    && Near(FlightGuidance.BoxDepth(6, 1.5f, 9, 1, -1, 0, 0), 4f)
+    && Near(FlightGuidance.BoxDepth(6, 1.5f, 9, 1, 0, 0, 1), 5.5f), "box follows wing and nose rotation");
+Check(Near(FlightGuidance.ContourRate(0, 0, .5f, 20), 0)
+    && Near(FlightGuidance.ContourRate(0, 8, .5f, 20), 8)
+    && Near(FlightGuidance.ContourRate(0, -8, .5f, 20), -8), "follow level, rising and falling terrain");
+Check(FlightGuidance.ContourRate(-100, 0, .5f, 5) > FlightGuidance.ContourRate(-100, 0, .5f, 20),
+    "less lift slows the descent earlier");
+Check(FlightGuidance.RidgeRate(40, 2, 20, 1) > 0 && FlightGuidance.RidgeRate(40, 8, 20, 1) < 0,
+    "a nearby ridge needs a climb while a distant one leaves room to descend");
+// Exercise capture in the same first-order climb model used to choose the
+// height gain. A high climb rate at engagement must not turn into a ground strike.
+float height = 60f, climb = 16f;
+for (int i = 0; i < 1000; i++)
+{
+    float rate = FlightGuidance.ContourRate(20f - height, 0f, .25f, 20f);
+    climb += (rate - climb) * .02f;
+    height += climb * .02f;
+    if (height < 19.9f) throw new Exception("height capture overshoot");
+}
+Check(MathF.Abs(height - 20f) < .1f, "capture radar height after a climbing departure");
 float reaction = TerrainRecovery.ReactionTime(0, 90, 0.02f);
 float radius = TerrainRecovery.PullRadius(200, 5);
 float loss = TerrainRecovery.DescentLoss(50, 194, reaction, radius);
@@ -31,9 +57,9 @@ Check(TerrainRecovery.ImpactRange(200, reaction, radius, 1) >
     TerrainRecovery.ImpactRange(200, reaction, radius, 0.2f), "steeper impact angle requires more room");
 Check(TerrainRecovery.ImpactRange(400, reaction, TerrainRecovery.PullRadius(400, 1.5f), 1.57f) == 3200,
     "limit the collision forecast to eight seconds even with little lift");
-Check(!TerrainRecovery.CrossesFloor(100, 35, 35, 7.5f, 300), "keep a climbing vector that already clears the ridge");
-Check(TerrainRecovery.CrossesFloor(100, 8, 35, 7.5f, 300), "do not rely on an unachieved climb");
-Check(TerrainRecovery.CrossesFloor(300, -20, -20, 6, 200), "anticipate a descending vector before reaching the ridge");
+Check(Near(TerrainRecovery.SweepSeconds(-10, 30, 12), 3), "do not project a safe descent through level-off");
+Check(Near(TerrainRecovery.SweepSeconds(-10, 5, 12), 1.2f), "sweep through unavoidable descent overshoot");
+Check(Near(TerrainRecovery.SweepSeconds(10, -5, 0), 8), "sweep the actual rising flight path");
 
 TerrainRecovery recovery = default;
 float selected = 100;

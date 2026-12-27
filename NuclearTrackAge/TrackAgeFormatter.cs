@@ -26,9 +26,21 @@ namespace NuclearTrackAge
             return showLabel && TryFormatLabel(unit, accuracyThresholdMeters, out string label) ? baseText + "\n" + label : baseText;
         }
 
+        internal const float ListAccuracyMeters = 100f;
+
         private static bool TryFormatLabel(Unit unit, float accuracyThresholdMeters, out string label)
         {
             label = string.Empty;
+            if (!TryGetAge(unit, accuracyThresholdMeters, out float ageSeconds)) return false;
+            string prefix = ageSeconds >= Plugin.Instance.StaleThresholdSeconds.Value ? "STALE" : "AGE";
+            label = prefix + " " + FormatDuration(ageSeconds);
+            DiagnosticObserved?.Invoke("first age label appended");
+            return true;
+        }
+
+        private static bool TryGetAge(Unit unit, float accuracyThresholdMeters, out float ageSeconds)
+        {
+            ageSeconds = 0f;
             Plugin plugin = Plugin.Instance;
             if (!plugin.Enabled.Value || unit == null)
             {
@@ -55,7 +67,7 @@ namespace NuclearTrackAge
                 return false;
             }
 
-            float ageSeconds = Mathf.Max(0f, Time.timeSinceLevelLoad - trackingInfo.lastSpottedTime);
+            ageSeconds = Mathf.Max(0f, Time.timeSinceLevelLoad - trackingInfo.lastSpottedTime);
             if (ageSeconds < plugin.MinimumAgeSeconds.Value)
             {
                 DiagnosticObserved?.Invoke("track below minimum age");
@@ -68,9 +80,6 @@ namespace NuclearTrackAge
                 return false;
             }
 
-            string prefix = ageSeconds >= plugin.StaleThresholdSeconds.Value ? "STALE" : "AGE";
-            label = prefix + " " + FormatDuration(ageSeconds);
-            DiagnosticObserved?.Invoke("first age label appended");
             return true;
         }
 

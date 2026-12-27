@@ -97,9 +97,14 @@ namespace NuclearHold
             }
             var bounds = source.textBounds;
             float em = Em(source);
-            text.transform.localPosition = source == bearing
-                ? new Vector3(bounds.max.x + (Hold.VectorMode ? 3.8f : 2.4f) * em, bounds.center.y, 0)
-                : new Vector3(bounds.center.x, bounds.center.y + 1.4f * em, 0);
+            if (source == bearing)
+            {
+                // RTB labels vary in width. Keep the left bracket clear of the bearing.
+                float offset = Hold.Route != null ? text.preferredWidth * .5f + .6f * em
+                    : (Hold.VectorMode ? 3.8f : 2.4f) * em;
+                text.transform.localPosition = new Vector3(bounds.max.x + offset, bounds.center.y, 0);
+            }
+            else text.transform.localPosition = new Vector3(bounds.center.x, bounds.center.y + 1.4f * em, 0);
         }
 
         // A child inherits the gauge's scale, rotation, layer and visor movement.

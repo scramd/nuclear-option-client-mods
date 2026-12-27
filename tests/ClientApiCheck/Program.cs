@@ -133,7 +133,7 @@ foreach (var (name, parameters) in new[] {
             "Texture upload API contract changed.");
     });
 }
-var mods = new[] { "NuclearChat", "NuclearConnectivity", "NuclearControllerGestures", "NuclearDeathBlackout", "NuclearDelivery", "NuclearDualSense", "NuclearHold", "NuclearMapFocus", "NuclearMapMarkings", "NuclearMapPan", "NuclearMapPlayerNames", "NuclearMapTrails", "NuclearMinimap", "NuclearNightVision", "NuclearSatelliteMap", "NuclearTargeting", "NuclearSpectator", "NuclearTrackAge", "NuclearUnits" };
+var mods = new[] { "NuclearChat", "NuclearConnectivity", "NuclearControllerGestures", "NuclearDeathBlackout", "NuclearDelivery", "NuclearDualSense", "NuclearHold", "NuclearInfantry", "NuclearMapFocus", "NuclearMapMarkings", "NuclearMapPan", "NuclearMapPlayerNames", "NuclearMapTrails", "NuclearMinimap", "NuclearNightVision", "NuclearSatelliteMap", "NuclearTargeting", "NuclearSpectator", "NuclearTrackAge", "NuclearUnits" };
 foreach (var mod in mods)
 {
     // Release snapshots can omit private mods. The build runner passes its exact set.

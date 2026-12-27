@@ -17,6 +17,14 @@ tags = ["QoL", "Controls", "HUD"]
 include = ["README.md", "THIRD-PARTY-NOTICES.txt"]
 project = "NuclearHold/NuclearHold.csproj"
 
+[mods.NuclearInfantry]
+id = "com.scramd.nuclearinfantry"
+display_name = "NuclearInfantry"
+description = "Watch UH-90 Ibis passengers deploy in pairs, guard the perimeter during a base capture and board again. Visual only."
+tags = ["Immersion", "Visual"]
+include = ["README.md"]
+project = "NuclearInfantry/NuclearInfantry.csproj"
+
 [mods.NuclearConnectivity]
 id = "dev.dikka.nuclearconnectivity"
 display_name = "NuclearConnectivity"
@@ -111,7 +119,7 @@ display_name = "NuclearSatelliteMap"
 description = "Satellite imagery with transparent water on the native map, with per-view opacity. Includes Inverno, Heartland and Ignus at 5 m per pixel."
 tags = ["Map", "Visual"]
 include = ["README.md", "DATA-NOTICE.md"]
-data = { "maps/heartland-035.nosat" = "2566b1e8671b901e16ae565a1390f644304014e0e869c2c97ef787c497de574a", "maps/ignus-035.nosat" = "dfb1bc788f4bd5f232c994feb19038059daa96097404da7051bb844d867fe938", "maps/inverno-035.nosat" = "4d3ce6a8cb4e44b50222c8cde25e4f8c1c4afe30cc283feaf9ee73da91b28880" }
+data = { "maps/heartland-035.nosat" = "26bc88b50e1d2cc2151171bc565a08924d98af1a3c02230f2009cd476c82be9b", "maps/ignus-035.nosat" = "e9b43c1429923d1bb1f82eaacad03bcabf80fd2697d486b9357da1a04d9f40c8", "maps/inverno-035.nosat" = "e5e7b1715ad2eb8082a1eea32ab99f780ed4516dcfe76523f83ce72bc6afd776" }
 project = "NuclearSatelliteMap/NuclearSatelliteMap.csproj"
 
 [mods.NuclearSpectator]

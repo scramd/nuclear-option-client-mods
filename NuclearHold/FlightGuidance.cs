@@ -5,6 +5,42 @@ namespace NuclearHold
     // World angles of the same velocity vector that the game projects onto the HUD.
     internal static class FlightGuidance
     {
+        // NO Autopilot's UCAV1 proportional pitch gain is 1/4 of its default.
+        // Our controller works in g, so use the ratio, not the absolute PID values.
+        internal static float PitchScale(string? key) =>
+            string.Equals(key, "ucav1", StringComparison.OrdinalIgnoreCase) ? 0.25f : 1f;
+
+        // Ease the climb before a crest. The ridge constraint still protects the near slope.
+        internal static float CrestRate(float rise, float ahead)
+        {
+            float beyond = ahead - rise * 1.5f; // slope from 1.5 to 2.5 seconds
+            return rise > 0 && beyond < 0 ? MathF.Max(0, rise + .5f * (beyond - rise)) : rise;
+        }
+
+        // Follow the average slope ahead while correcting the present height error.
+        internal static float ContourRate(float error, float rise, float gain, float acceleration)
+        {
+            // Reserve room to arrest a descent, including one controller response time.
+            float correction = error * gain;
+            if (error < 0f)
+            {
+                float lag = acceleration / gain;
+                correction = MathF.Max(correction, lag - MathF.Sqrt(lag * lag - 2f * acceleration * error));
+            }
+            return correction + rise;
+        }
+
+        internal static float BoxDepth(float width, float height, float length, float margin,
+            float upX, float upY, float upZ) =>
+            MathF.Abs(upX) * (width * .5f + margin) + MathF.Abs(upY) * (height * .5f + margin)
+            + MathF.Abs(upZ) * (length * .5f + margin);
+
+        internal static float RidgeRate(float delta, float seconds, float acceleration, float reaction)
+        {
+            float available = MathF.Max(0f, seconds - reaction);
+            return (delta - 0.5f * acceleration * available * available) / seconds;
+        }
+
         internal static float Horizontal(float x, float z) => MathF.Sqrt(x * x + z * z);
 
         internal static bool Angles(float x, float y, float z, out float track, out float elevation)
@@ -53,10 +89,10 @@ namespace NuclearHold
         internal static float ImpactRange(float speed, float reaction, float radius, float incidenceRadians) =>
             MathF.Min(speed * 8f, speed * reaction + radius * incidenceRadians + 20f);
 
-        // A rising flight path can already clear a ridge higher than the aircraft.
-        // Never assume a climb faster than either the selected or the actual one.
-        internal static bool CrossesFloor(float altitude, float rate, float selectedRate, float seconds, float floor) =>
-            altitude + MathF.Min(rate, selectedRate) * seconds + 0.5f < floor;
+        // Do not project a descent through the altitude where it will level off.
+        // Keep enough of the sweep for an unavoidable overshoot.
+        internal static float SweepSeconds(float vertical, float aboveTarget, float loss) =>
+            vertical < 0f ? MathF.Min(8f, MathF.Max(loss, aboveTarget) / -vertical) : 8f;
 
         internal void Update(float selected, float altitude, float floor, bool pullUp,
             bool climbing, bool returnAfter, float dt)
