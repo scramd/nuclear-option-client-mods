@@ -41,8 +41,8 @@
     {
       "name": "NuclearDualSense",
       "id": "com.scramd.nucleardualsense",
-      "version": "0.1.5",
-      "inputHash": "8b083821af1bdf9ede45b4f7db23e762741e3c62167e9056f0ce98f80fecacf4"
+      "version": "0.1.6",
+      "inputHash": "819d0959cb666447065e2355878956c7293a8b1910bcbd68f76fbdcd907d226e"
     },
     {
       "name": "NuclearMapPlayerNames",
@@ -127,8 +127,8 @@
     {
       "kind": "mod",
       "name": "NuclearDualSense",
-      "version": "0.1.5",
-      "tag": "NuclearDualSense-v0.1.5",
+      "version": "0.1.6",
+      "tag": "NuclearDualSense-v0.1.6",
       "asset": "NuclearDualSense.zip",
       "prerelease": false
     }

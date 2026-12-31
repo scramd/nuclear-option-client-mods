@@ -18,10 +18,12 @@ void Near(float actual, float expected, string name, float tolerance = 1e-4f)
 
 // One-finger swipes add angles, not rates, to the native orbit view.
 {
-    var swipe = new OrbitSwipe();
+    var swipe = new OrbitGesture();
+    float distance = 0f;
     float pan = 12f, tilt = 5f;
     void Move(int frame, int id, float x, float y, bool invert = false)
-        => swipe.Update(frame, id, x, y, 0.5f, invert, ref pan, ref tilt);
+        => OrbitGesture.Apply(swipe.Update(frame, 1, id, x, y, 0, 0f, 0f), 0.5f, invert, 1f,
+            ref pan, ref tilt, ref distance);
     Move(1, 7, 0.2f, 0.1f);
     Move(2, 7, 0.7f, 0.6f);
     Move(3, 7, 0.7f, 0.6f);
@@ -33,6 +35,32 @@ void Near(float actual, float expected, string name, float tolerance = 1e-4f)
     Move(7, 8, 1f, 1f);
     Near(pan, 57f, "new finger or skipped frame starts without a jump");
     Near(tilt, 5f - 9f * TouchGesture.PadAspect, "pitch stays after lift");
+}
+
+// Use finger separation, not parallel motion, and re-anchor when a finger lifts.
+{
+    var orbit = new OrbitGesture();
+    float pan = 12f, tilt = 5f, distance = 0f;
+    void Touch(int frame, int count, float left, float right, float y, float sensitivity = 1f)
+        => OrbitGesture.Apply(orbit.Update(frame, count, 1, left, y, 2, right, y), 1f, false, sensitivity,
+            ref pan, ref tilt, ref distance);
+    Touch(1, 1, 0f, 0f, 0f);
+    Touch(2, 2, 0.1f, 0.9f, 0.2f);
+    Touch(3, 2, 0.1f, 0.9f, 0.8f);
+    Near(distance, 0f, "parallel motion does not zoom");
+    Touch(4, 2, 0.3f, 0.7f, 0.8f);
+    Near(distance, 1f, "pinch pulls back from closest orbit");
+    Touch(5, 2, 0.1f, 0.9f, 0.8f);
+    Near(distance, 0f, "spread restores distance");
+    Touch(6, 2, 0.3f, 0.7f, 0.8f, 2f);
+    Near(distance, 3f, "orbit zoom sensitivity");
+    Touch(8, 2, 0.1f, 0.9f, 0.2f);
+    Touch(9, 1, 0.5f, 0f, 0.5f);
+    Near(distance, 3f, "interrupted pinch resets");
+    Near(pan, 12f, "no pan on finger transitions");
+    Near(tilt, 5f, "two fingers do not tilt");
+    Touch(10, 1, 0.6f, 0f, 0.5f);
+    Near(pan, 30f, "one finger resumes swipe");
 }
 
 // USB report positions enter the same gesture math as native Rewired touches.

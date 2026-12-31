@@ -17,6 +17,7 @@ namespace NuclearDualSense
         internal ConfigEntry<bool> Enabled { get; }
 
         internal ConfigEntry<bool> SwipeLookEnabled { get; }
+        internal ConfigEntry<float> OrbitZoomSensitivity { get; }
         internal ConfigEntry<float> SwipeSensitivity { get; }
         internal ConfigEntry<bool> TouchpadEnabled { get; }
         internal ConfigEntry<bool> ClickTogglesMap { get; }
@@ -75,10 +76,14 @@ namespace NuclearDualSense
 
             const string look = "Touchpad Look";
             SwipeLookEnabled = config.Bind(look, "Enabled", true,
-                "Swipe with one finger to look around your aircraft in third-person orbit view.");
+                "Swipe to look and pinch to zoom in third-person orbit view.");
             SwipeSensitivity = config.Bind(look, "Sensitivity", 1f, new ConfigDescription(
                 "At 1, a full-width swipe turns the view 180 degrees at normal zoom.",
                 new AcceptableValueRange<float>(0.2f, 4f)));
+
+            OrbitZoomSensitivity = config.Bind(look, "Zoom Sensitivity", 1.5f, new ConfigDescription(
+                "Spread two fingers to move closer or pinch to pull back. Higher values zoom further.",
+                new AcceptableValueRange<float>(0.25f, 4f)));
 
             const string map = "Touchpad Map";
             TouchpadEnabled = config.Bind(map, "Enabled", true,

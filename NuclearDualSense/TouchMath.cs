@@ -4,18 +4,30 @@ namespace NuclearDualSense
 {
     // Engine-independent touchpad math, linked into tests/LogicChecks.
 
-    internal sealed class OrbitSwipe
+    internal sealed class OrbitGesture
     {
         private readonly TouchGesture gesture = new TouchGesture();
         private int lastFrame = -1;
 
-        internal void Update(int frame, int id, float x, float y, float sensitivity, bool invertPitch,
-            ref float pan, ref float tilt)
+        internal GestureFrame Update(int frame, int count, int id0, float x0, float y0, int id1, float x1, float y1)
         {
             // A skipped frame means the finger lifted, input was blocked or we left orbit.
             if (frame != lastFrame + 1) gesture.Reset();
             lastFrame = frame;
-            var delta = gesture.Update(1, id, x, y, 0, 0f, 0f);
+            return gesture.Update(count, id0, x0, y0, id1, x1, y1);
+        }
+
+        internal static void Apply(GestureFrame delta, float sensitivity, bool invertPitch, float zoomSensitivity,
+            ref float pan, ref float tilt, ref float distanceAdjust)
+        {
+            if (delta.Fingers == 2 && delta.ZoomRatio != 1f)
+            {
+                // Orbit distance scales with (1 + viewDistAdjust). A spread reduces
+                // distance by the same factor that it increases map magnification.
+                distanceAdjust = (float)((1d + distanceAdjust) / Math.Pow(delta.ZoomRatio, zoomSensitivity) - 1d);
+                // CameraOrbitState.Inputs applies the native limits after this prefix.
+            }
+            if (delta.Fingers != 1) return;
             float degrees = 180f * sensitivity;
             pan += delta.PanX * degrees;
             // Positive Unity X rotation looks down.

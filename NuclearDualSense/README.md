@@ -6,7 +6,7 @@
 
 ## Features
 
-- In third-person orbit view, swipe with one finger to look around your aircraft. Lift to stop turning. The camera keeps its angle. Swipes respect the game's pitch inversion and slow down at high zoom. Fixed chase views are unchanged.
+- In third-person orbit view, swipe with one finger to look around your aircraft. Lift to stop turning. The camera keeps its angle. Swipes respect the game's pitch inversion and slow down at high zoom. Pinch two fingers together to pull back. Spread them to move closer. Orbit starts at the closest distance. Fixed chase views are unchanged.
 - Click the touchpad to open and close the expanded map (same rules as the game's Map key, including the mission editor's map tab)
 - Pinch zoom uses the expanded map's normal limits. With NuclearMapPan 0.1.2 installed, it also follows that mod's Minimum Zoom setting.
 - Two touchpad map modes:
@@ -31,7 +31,8 @@
 | Setting | Default | Meaning |
 |---|---|---|
 | General / Enabled | true | Master switch for everything below |
-| Touchpad Look / Enabled | true | Swipe to look in orbit view |
+| Touchpad Look / Enabled | true | Swipe to look and pinch to zoom in orbit view |
+| Touchpad Look / Zoom Sensitivity | 1.5 | Pinch and spread sensitivity, independent of the map |
 | Touchpad Look / Sensitivity | 1 | At normal zoom, a full-width swipe turns 180 degrees at 1 |
 | Touchpad Map / Enabled | true | Touchpad on the expanded map |
 | Touchpad Map / Click Toggles Map | true | Touchpad click opens and closes the expanded map |

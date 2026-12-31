@@ -7,15 +7,16 @@ namespace NuclearDualSense
 {
     // Add displacement before the game applies stick input, angle limits and Center.
     [HarmonyPatch(typeof(CameraOrbitState), "Inputs")]
-    internal static class OrbitSwipePatch
+    internal static class OrbitGesturePatch
     {
-        private static readonly OrbitSwipe Swipe = new OrbitSwipe();
+        private static readonly OrbitGesture Gesture = new OrbitGesture();
 
         internal static bool CanLook(Settings settings)
             => settings.SwipeLookEnabled.Value && CameraStateManager.cameraMode == CameraMode.orbit
                 && GameManager.flightControlsEnabled && !Cursor.visible;
 
-        private static void Prefix(CameraStateManager __0, ref float ___panView, ref float ___tiltView)
+        private static void Prefix(CameraStateManager __0, ref float ___panView, ref float ___tiltView,
+            ref float ___viewDistAdjust)
         {
             try
             {
@@ -25,12 +26,13 @@ namespace NuclearDualSense
                     || !GameManager.IsLocalAircraft(__0.followingUnit)) return;
 
                 var pad = DualSenseDevice.Sample();
-                if (pad.ClickHeld || pad.Touches != 1) return;
+                if (pad.ClickHeld || pad.Touches == 0) return;
                 float zoom = Mathf.Min(__0.mainCamera.fieldOfView / 20f, 1f);
-                Swipe.Update(Time.frameCount, pad.Id0, pad.X0, pad.Y0, settings.SwipeSensitivity.Value * zoom,
-                    PlayerSettings.viewInvertPitch, ref ___panView, ref ___tiltView);
+                var delta = Gesture.Update(Time.frameCount, pad.Touches, pad.Id0, pad.X0, pad.Y0, pad.Id1, pad.X1, pad.Y1);
+                OrbitGesture.Apply(delta, settings.SwipeSensitivity.Value * zoom, PlayerSettings.viewInvertPitch,
+                    settings.OrbitZoomSensitivity.Value, ref ___panView, ref ___tiltView, ref ___viewDistAdjust);
             }
-            catch (System.Exception error) { Plugin.Report("orbit swipe", error); }
+            catch (System.Exception error) { Plugin.Report("orbit gestures", error); }
         }
     }
 
