@@ -5,6 +5,35 @@ using UnityEngine;
 
 namespace NuclearDualSense
 {
+    // Add displacement before the game applies stick input, angle limits and Center.
+    [HarmonyPatch(typeof(CameraOrbitState), "Inputs")]
+    internal static class OrbitSwipePatch
+    {
+        private static readonly OrbitSwipe Swipe = new OrbitSwipe();
+
+        internal static bool CanLook(Settings settings)
+            => settings.SwipeLookEnabled.Value && CameraStateManager.cameraMode == CameraMode.orbit
+                && GameManager.flightControlsEnabled && !Cursor.visible;
+
+        private static void Prefix(CameraStateManager __0, ref float ___panView, ref float ___tiltView)
+        {
+            try
+            {
+                var settings = Plugin.Instance;
+                if (settings == null || !settings.Enabled.Value || DynamicMap.mapMaximized || !CanLook(settings)
+                    || !TouchpadMapController.InputAllowed() || __0.followingUnit == null
+                    || !GameManager.IsLocalAircraft(__0.followingUnit)) return;
+
+                var pad = DualSenseDevice.Sample();
+                if (pad.ClickHeld || pad.Touches != 1) return;
+                float zoom = Mathf.Min(__0.mainCamera.fieldOfView / 20f, 1f);
+                Swipe.Update(Time.frameCount, pad.Id0, pad.X0, pad.Y0, settings.SwipeSensitivity.Value * zoom,
+                    PlayerSettings.viewInvertPitch, ref ___panView, ref ___tiltView);
+            }
+            catch (System.Exception error) { Plugin.Report("orbit swipe", error); }
+        }
+    }
+
     // Expanded map only (DynamicMap.Update calls MapControls while maximized and not
     // jumping). Running first lets the game's code clamp and place the moved map.
     [HarmonyPatch(typeof(DynamicMap), "MapControls")]

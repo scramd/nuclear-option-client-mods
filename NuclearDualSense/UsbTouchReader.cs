@@ -7,7 +7,7 @@ using Microsoft.Win32.SafeHandles;
 
 namespace NuclearDualSense
 {
-    // Only the open map requests reports. One reader drains the USB queue off
+    // The map and orbit view request reports. One reader drains the USB queue off
     // the game thread and keeps just the latest pair of contacts. No HID writes.
     internal static class UsbTouchReader
     {
@@ -27,7 +27,7 @@ namespace NuclearDualSense
                 requested = Environment.TickCount;
                 if (failure != null)
                 {
-                    Plugin.Log?.LogWarning($"USB touchpad unavailable ({failure}). Retrying while the map is open.");
+                    Plugin.Log?.LogWarning($"USB touchpad unavailable ({failure}). Retrying while touch input is active.");
                     failure = null;
                 }
                 if (worker == null && (!failed.HasValue || unchecked(requested - failed.Value) >= 3000))
@@ -40,7 +40,7 @@ namespace NuclearDualSense
                 if (!loggedReady)
                 {
                     loggedReady = true;
-                    Plugin.Log?.LogInfo("Receiving USB touchpad reports for map gestures.");
+                    Plugin.Log?.LogInfo("Receiving USB touchpad reports for touch gestures.");
                 }
                 return true;
             }

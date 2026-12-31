@@ -90,8 +90,9 @@ namespace NuclearDualSense
             if (extension == null)
             {
                 var settings = Plugin.Instance;
-                if (DynamicMap.mapMaximized && settings != null && settings.Enabled.Value &&
-                    settings.TouchpadEnabled.Value && TouchpadMapController.InputAllowed() &&
+                if (settings != null && settings.Enabled.Value &&
+                    (DynamicMap.mapMaximized ? settings.TouchpadEnabled.Value : OrbitSwipePatch.CanLook(settings)) &&
+                    TouchpadMapController.InputAllowed() &&
                     joystick.hardwareIdentifier.StartsWith("WindowsDirectInput", StringComparison.OrdinalIgnoreCase) &&
                     UsbTouchReader.Sample(out var touch))
                 {

@@ -2,10 +2,11 @@
 
 # NuclearDualSense
 
-`NuclearDualSense` is a client-side `Nuclear Option` mod for the Sony DualSense controller. The touchpad moves and zooms the expanded map, L2/R2 push back like rudder pedals with live forces from your aircraft's physics, USB HD haptics drive the voice-coil actuators on channels 3 and 4, and (optionally) turning the controller turns your cockpit view.
+`NuclearDualSense` is a client-side `Nuclear Option` mod for the Sony DualSense controller. The touchpad controls the third-person orbit camera and moves and zooms the expanded map, L2/R2 push back like rudder pedals with live forces from your aircraft's physics, USB HD haptics drive the voice-coil actuators on channels 3 and 4, and (optionally) turning the controller turns your cockpit view.
 
 ## Features
 
+- In third-person orbit view, swipe with one finger to look around your aircraft. Lift to stop turning. The camera keeps its angle. Swipes respect the game's pitch inversion and slow down at high zoom. Fixed chase views are unchanged.
 - Click the touchpad to open and close the expanded map (same rules as the game's Map key, including the mission editor's map tab)
 - Pinch zoom uses the expanded map's normal limits. With NuclearMapPan 0.1.2 installed, it also follows that mod's Minimum Zoom setting.
 - Two touchpad map modes:
@@ -30,6 +31,8 @@
 | Setting | Default | Meaning |
 |---|---|---|
 | General / Enabled | true | Master switch for everything below |
+| Touchpad Look / Enabled | true | Swipe to look in orbit view |
+| Touchpad Look / Sensitivity | 1 | At normal zoom, a full-width swipe turns 180 degrees at 1 |
 | Touchpad Map / Enabled | true | Touchpad on the expanded map |
 | Touchpad Map / Click Toggles Map | true | Touchpad click opens and closes the expanded map |
 | Touchpad Map / Cursor Mode | CenteredReticle | `CenteredReticle` or `MousePointer` (see above) |
@@ -73,11 +76,11 @@
 
 - `Nuclear Option`
 - `BepInEx 5`
-- Rewired's internal DualSense driver (USB or Bluetooth) provides touch gestures, gyro and adaptive triggers. With DirectInput on Windows, a single standard USB DualSense supports map clicks, dragging and pinch zoom. Gyro and trigger resistance still require the internal driver. USB audio haptics run separately. If Steam Input presents a virtual Xbox controller, the mod cannot identify the pad as a DualSense.
+- Rewired's internal DualSense driver (USB or Bluetooth) provides touch gestures, gyro and adaptive triggers. With DirectInput on Windows, a single standard USB DualSense supports orbit swipes, map clicks, dragging and pinch zoom. Gyro and trigger resistance still require the internal driver. USB audio haptics run separately. If Steam Input presents a virtual Xbox controller, the mod cannot identify the pad as a DualSense.
 
 ## How it works
 
-- Rewired supplies the touchpad button. Its `DualSenseExtension` also provides touch positions and trigger effects. When DirectInput identifies the controller without this extension, the mod reads the two touch positions from USB input report 0x01 while the expanded map accepts input. This shared, read-only connection closes when the map stops requesting positions. The reader keeps only the latest contacts. It skips ambiguous setups with multiple USB DualSense controllers.
+- Rewired supplies the touchpad button. Its `DualSenseExtension` also provides touch positions and trigger effects. When DirectInput identifies the controller without this extension, the mod reads the two touch positions from USB input report 0x01 while the expanded map or orbit view accepts input. This shared, read-only connection closes when both stop requesting positions. The reader keeps only the latest contacts. It skips ambiguous setups with multiple USB DualSense controllers.
 - A prefix on `DynamicMap.MapControls` (expanded map only) moves the map's private position offset and calls the game's `SetZoomLevel`, clamped to the game's 1 to 40 range. The game's own code then keeps the map inside its edges. A transpiler on `DynamicMap.SelectFromMap` swaps its one mouse-position read for the reticle centre while the touchpad owns the selection point.
 - The trigger force reads the local aircraft's live forces each frame, in newtons:
   - Rudders (`ControlSurface` with a yaw range): the force the game's aero job computed for the attached `AeroPart` in the last physics step (`AeroPart.JobFields` → `AeroPartFields.force`, used only while `hasForce` is set; a freed or missing pointer reads as no force). Its yaw moment about the centre of mass, divided by the arm, gives a signed yaw force: nose-right force loads R2, nose-left force loads L2. Full load is `0.5 × 1.225 × cornerSpeed² × wingArea × 1` (lift coefficient 1 at the aircraft's own corner speed in sea-level air).

@@ -41,8 +41,8 @@
     {
       "name": "NuclearDualSense",
       "id": "com.scramd.nucleardualsense",
-      "version": "0.1.4",
-      "inputHash": "a71d7ac0965f945d7a15c8f4048dd08d0ff45a90d2ed1d58106df24b426daf12"
+      "version": "0.1.5",
+      "inputHash": "8b083821af1bdf9ede45b4f7db23e762741e3c62167e9056f0ce98f80fecacf4"
     },
     {
       "name": "NuclearMapPlayerNames",
@@ -126,98 +126,10 @@
   "releases": [
     {
       "kind": "mod",
-      "name": "NuclearHold",
-      "version": "0.5.0",
-      "tag": "NuclearHold-v0.5.0",
-      "asset": "NuclearHold.zip",
-      "prerelease": false
-    },
-    {
-      "kind": "mod",
-      "name": "NuclearInfantry",
-      "version": "0.1.1",
-      "tag": "NuclearInfantry-v0.1.1",
-      "asset": "NuclearInfantry.zip",
-      "prerelease": false
-    },
-    {
-      "kind": "mod",
-      "name": "NuclearControllerGestures",
-      "version": "0.2.4",
-      "tag": "NuclearControllerGestures-v0.2.4",
-      "asset": "NuclearControllerGestures.zip",
-      "prerelease": false
-    },
-    {
-      "kind": "mod",
       "name": "NuclearDualSense",
-      "version": "0.1.4",
-      "tag": "NuclearDualSense-v0.1.4",
+      "version": "0.1.5",
+      "tag": "NuclearDualSense-v0.1.5",
       "asset": "NuclearDualSense.zip",
-      "prerelease": false
-    },
-    {
-      "kind": "mod",
-      "name": "NuclearTargeting",
-      "version": "0.2.9",
-      "tag": "NuclearTargeting-v0.2.9",
-      "asset": "NuclearTargeting.zip",
-      "prerelease": false
-    },
-    {
-      "kind": "mod",
-      "name": "NuclearSatelliteMap",
-      "version": "0.3.1",
-      "tag": "NuclearSatelliteMap-v0.3.1",
-      "asset": "NuclearSatelliteMap.zip",
-      "prerelease": false
-    },
-    {
-      "kind": "mod",
-      "name": "NuclearSpectator",
-      "version": "0.1.17",
-      "tag": "NuclearSpectator-v0.1.17",
-      "asset": "NuclearSpectator.zip",
-      "prerelease": false
-    },
-    {
-      "kind": "mod",
-      "name": "NuclearTrackAge",
-      "version": "0.2.0",
-      "tag": "NuclearTrackAge-v0.2.0",
-      "asset": "NuclearTrackAge.zip",
-      "prerelease": false
-    },
-    {
-      "kind": "mod",
-      "name": "NuclearDelivery",
-      "version": "0.1.10",
-      "tag": "NuclearDelivery-v0.1.10",
-      "asset": "NuclearDelivery.zip",
-      "prerelease": false
-    },
-    {
-      "kind": "mod",
-      "name": "NuclearMinimap",
-      "version": "0.7.1",
-      "tag": "NuclearMinimap-v0.7.1",
-      "asset": "NuclearMinimap.zip",
-      "prerelease": false
-    },
-    {
-      "kind": "pack",
-      "name": "our",
-      "version": "1.4.0",
-      "tag": "Modpack-mine-v1.4.0",
-      "asset": "nuclear-option-modpack-mine.nommpack",
-      "prerelease": false
-    },
-    {
-      "kind": "pack",
-      "name": "full",
-      "version": "1.4.0",
-      "tag": "Modpack-full-v1.4.0",
-      "asset": "nuclear-option-modpack-full.nommpack",
       "prerelease": false
     }
   ]

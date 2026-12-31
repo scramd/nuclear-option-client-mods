@@ -16,6 +16,25 @@ void Check(bool condition, string name)
 void Near(float actual, float expected, string name, float tolerance = 1e-4f)
     => Check(Math.Abs(actual - expected) <= tolerance, $"{name}: expected {expected}, got {actual}");
 
+// One-finger swipes add angles, not rates, to the native orbit view.
+{
+    var swipe = new OrbitSwipe();
+    float pan = 12f, tilt = 5f;
+    void Move(int frame, int id, float x, float y, bool invert = false)
+        => swipe.Update(frame, id, x, y, 0.5f, invert, ref pan, ref tilt);
+    Move(1, 7, 0.2f, 0.1f);
+    Move(2, 7, 0.7f, 0.6f);
+    Move(3, 7, 0.7f, 0.6f);
+    Near(pan, 57f, "swipe right then hold");
+    Near(tilt, 5f - 45f * TouchGesture.PadAspect, "swipe up looks up");
+    Move(4, 7, 0.7f, 1f, true);
+    Near(tilt, 5f - 9f * TouchGesture.PadAspect, "inverted pitch");
+    Move(5, 8, 0f, 0f);
+    Move(7, 8, 1f, 1f);
+    Near(pan, 57f, "new finger or skipped frame starts without a jump");
+    Near(tilt, 5f - 9f * TouchGesture.PadAspect, "pitch stays after lift");
+}
+
 // USB report positions enter the same gesture math as native Rewired touches.
 {
     var data = new byte[64];

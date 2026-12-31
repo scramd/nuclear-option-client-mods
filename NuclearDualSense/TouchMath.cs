@@ -4,6 +4,25 @@ namespace NuclearDualSense
 {
     // Engine-independent touchpad math, linked into tests/LogicChecks.
 
+    internal sealed class OrbitSwipe
+    {
+        private readonly TouchGesture gesture = new TouchGesture();
+        private int lastFrame = -1;
+
+        internal void Update(int frame, int id, float x, float y, float sensitivity, bool invertPitch,
+            ref float pan, ref float tilt)
+        {
+            // A skipped frame means the finger lifted, input was blocked or we left orbit.
+            if (frame != lastFrame + 1) gesture.Reset();
+            lastFrame = frame;
+            var delta = gesture.Update(1, id, x, y, 0, 0f, 0f);
+            float degrees = 180f * sensitivity;
+            pan += delta.PanX * degrees;
+            // Positive Unity X rotation looks down.
+            tilt += delta.PanY * degrees * (invertPitch ? 1f : -1f);
+        }
+    }
+
     internal struct GestureFrame
     {
         internal int Fingers;
